@@ -1,7 +1,9 @@
-// cargar-bih-l033 v1
-// Scraper Prvenstvo BiH Žene (L033, Bosnia) desde sportdc.net.
+// cargar-bih-l033 v2
+// v2: tolerancia fecha match ±48h (BD tiene fechas placeholder que no cuadran
+// con las reales de sportdc.net; 4 partidos quedaban sin_match en v1).
+// v1: Scraper Prvenstvo BiH Žene (L033, Bosnia) desde sportdc.net.
 // Itera rondas 1..22 (early-stop 2 vacías), parsea HTML SSR, match equipos
-// via equipos_alias source='bih'. UPDATE idempotente por (equipos+fecha ±4h).
+// via equipos_alias source='bih'. UPDATE idempotente por (equipos+fecha ±48h).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -112,7 +114,7 @@ Deno.serve(async (req) => {
     const tMs = Date.parse(p.fechaISO);
     const row = (enBD || []).find(r =>
       r.id_equipo_local === idLoc && r.id_equipo_visitante === idVis &&
-      Math.abs(Date.parse(r.fecha_hora) - tMs) <= 4 * 3600 * 1000 &&
+      Math.abs(Date.parse(r.fecha_hora) - tMs) <= 48 * 3600 * 1000 &&
       !usadosIds.has(r.id)
     );
     if (!row) {
