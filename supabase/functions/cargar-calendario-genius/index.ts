@@ -1,12 +1,11 @@
-// cargar-calendario-genius v5
-// v5: fallback iterar rounds 1..30 con early-stop si round vacío. El dropdown
-//     del schedule (fallback v4) a menudo no lista rounds (ej. KKI Islandia),
-//     así perdíamos todos los partidos salvo la jornada actual. Ahora si no
-//     detectamos rounds por dropdown, iteramos 1..30 y paramos tras 2 vacíos
-//     consecutivos.
-// v4: itera todos los rounds (?roundNumber=N). El schedule sólo devuelve
-//     ~6 partidos por round; antes solo cargábamos round 0 (jornada actual)
-//     y perdíamos el resto de la temporada.
+// cargar-calendario-genius v7
+// v7: fix duplicados — decode &amp; ANTES de norm(). Antes, Genius devuelve
+//     "G&amp;V Breakpoint..." y norm(nombre) generaba "g amp v ..." que no
+//     matcheaba el alias BD "g v ..." ni el nombre del equipo existente,
+//     creando un duplicado por cada ejecución (E1676..E1679 G&V Waregem).
+// v6: headers completos de browser.
+// v5: fallback iterar rounds 1..30 con early-stop si round vacío.
+// v4: itera todos los rounds (?roundNumber=N).
 // v3: paginación real al cargar equipos + red de seguridad anti-duplicados.
 // v2: base scraper Genius Sports hosted.dcd.shared.geniussports.com.
 
@@ -107,13 +106,15 @@ async function fetchAllTeams() {
 }
 
 async function resolverEquipo(nombre: string, escudo: string | null, equiposMap: Map<string, string>, aliasMap: Map<string, string>, nextIdRef: { n: number }): Promise<string> {
-  const clave = norm(nombre);
+  // Decodear entities HTML ANTES de normalizar: Genius devuelve "G&amp;V ..." y
+  // norm() generaba "g amp v ..." que no matcheaba el alias BD "g v ...".
+  const limpioNombre = nombre.replace(/&amp;/g, "&");
+  const clave = norm(limpioNombre);
   if (aliasMap.has(clave)) return aliasMap.get(clave)!;
   if (equiposMap.has(clave)) return equiposMap.get(clave)!;
   // Red de seguridad: doble-check por SELECT directo antes de crear.
-  const { data: existente } = await sb.from("equipos").select("id_equipo").ilike("nombre", nombre.trim()).limit(1).maybeSingle();
+  const { data: existente } = await sb.from("equipos").select("id_equipo").ilike("nombre", limpioNombre.trim()).limit(1).maybeSingle();
   if (existente?.id_equipo) { equiposMap.set(clave, existente.id_equipo); return existente.id_equipo; }
-  const limpioNombre = nombre.replace(/&amp;/g, "&");
   const nuevoId = `E${nextIdRef.n}`;
   nextIdRef.n += 1;
   const { error } = await sb.from("equipos").insert({ id_equipo: nuevoId, nombre: limpioNombre, escudo, tipo: "club" });
@@ -122,10 +123,24 @@ async function resolverEquipo(nombre: string, escudo: string | null, equiposMap:
   return nuevoId;
 }
 
+// v6: headers completos de browser. El endpoint schedule devolvia HTTP 200
+//     con 0 bytes solo con "User-Agent: Mozilla/5.0". Con Accept + sec-fetch
+//     + Referer + Upgrade-Insecure-Requests completos, Genius sirve el HTML.
 async function fetchRound(baseUrl: string, roundNumber: number): Promise<string> {
   const url = `${baseUrl}?roundNumber=${roundNumber}&_cb=${Date.now()}`;
   const r = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0", "Accept": "text/html", "Cache-Control": "no-cache" },
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      "Referer": "https://hosted.dcd.shared.geniussports.com/",
+      "Sec-Fetch-Dest": "document",
+      "Sec-Fetch-Mode": "navigate",
+      "Sec-Fetch-Site": "same-origin",
+      "Sec-Fetch-User": "?1",
+      "Upgrade-Insecure-Requests": "1",
+      "Cache-Control": "no-cache",
+    },
     signal: AbortSignal.timeout(15000),
   });
   if (!r.ok) return "";
