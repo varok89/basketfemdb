@@ -50,7 +50,7 @@ import {
   POSITIONS, TIPO_LABELS, TIPO_COLORS, CHIP_STYLES, POS_C,
   COUNTRY_CODES, ACP_COUNTRIES, EU_COUNTRIES, NO_COUNTRY_FLAGS,
   inp, posStyle, calcAge,
-  getCurrentSeason, firstFreeId, firstFreeIdNum, nextSeason, prevSeasonOf,
+  getCurrentSeason, getInFlightSeasons, firstFreeId, firstFreeIdNum, nextSeason, prevSeasonOf,
   resolveTeamData, resolveTeamName,
   isACP, playerStatus, esEquipoEuropeo, countryCode, flagEmoji, countryFlagEmoji,
   teamHue, teamColors, teamInitials, sortS,
@@ -282,24 +282,28 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
   const [filterEquipo,setFilterEquipo]=useState("ALL");
   const equipoMap=useMemo(()=>{const m={};equipos.forEach(e=>m[e.id_equipo]=e);return m;},[equipos]);
   const ligaMap=useMemo(()=>{const m={};ligas.forEach(l=>m[l.id_liga]=l);return m;},[ligas]);
-  const currentSeason=useMemo(()=>getCurrentSeason(players),[players]);
+  // Temporadas "en vuelo" (regla ventana activa): puede ser 1-2 a la vez.
+  // Fallback: si no hay ninguna en vuelo (datos mock/fin de año sin datos nuevos), usamos la ultima.
+  const currentSeasons=useMemo(()=>{const s=getInFlightSeasons(players);if(s.length)return s;const c=getCurrentSeason(players);return c?[c]:[];},[players]);
+  const currentSeasonsLabel=useMemo(()=>currentSeasons.join(" / "),[currentSeasons]);
   const fichajes=useMemo(()=>{
     // Excluimos selecciones nacionales (tipo:"seleccion") del cálculo:
     // una convocatoria de selección no es un fichaje, y su formato de temporada ("2026")
     // gana la ordenación alfabética frente a temporadas de club ("2025-26"), generando
     // falsos positivos (ej. Aina Ayuso aparecería como fichaje sin haber cambiado de club).
     const esSeleccion=id=>equipoMap[id]?.tipo==="seleccion";
-    // Filas de la temporada actual ordenadas por id ASCENDENTE: la fila más antigua de
+    const esActual=t=>currentSeasons.includes(t);
+    // Filas de las temporadas en vuelo ordenadas por id ASCENDENTE: la fila más antigua de
     // cada jugadora+equipo es la que registró el fichaje. Duplicar una plantilla a otra
     // competición (copa doméstica/continental) crea filas nuevas con id más alto que se
     // descartan aquí, para que un cambio de competición no reaparezca como movimiento.
     // Una jugadora marcada activa=false (manual/lesionada/auto) nunca cuenta como fichaje:
     // asi podemos registrar en la plantilla historica a quien firmo pero nunca jugo sin ensuciar el feed.
-    const currentAll=players.flatMap(p=>(p.seasons||[]).map(s=>({...s,player:p}))).filter(s=>s.temporada===currentSeason&&!esSeleccion(s.id_equipo)&&s.activa!==false).sort((a,b)=>a.id-b.id);
+    const currentAll=players.flatMap(p=>(p.seasons||[]).map(s=>({...s,player:p}))).filter(s=>esActual(s.temporada)&&!esSeleccion(s.id_equipo)&&s.activa!==false).sort((a,b)=>a.id-b.id);
     const seen=new Set();const deduped=[];
     currentAll.forEach(s=>{const k=s.id_jugadora+"|"+s.id_equipo;if(!seen.has(k)){seen.add(k);deduped.push(s);}});
     return deduped.filter(s=>{
-      const prev=(s.player.seasons||[]).filter(ps=>ps.temporada!==currentSeason&&!esSeleccion(ps.id_equipo));
+      const prev=(s.player.seasons||[]).filter(ps=>!esActual(ps.temporada)&&!esSeleccion(ps.id_equipo));
       if(!prev.length)return false;
       const prevSorted=[...prev].sort((a,b)=>b.temporada.localeCompare(a.temporada));
       // La temporada previa más reciente puede ser una competición de año único
@@ -319,8 +323,15 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
         return false;
       };
       return !prev.some(ps=>solapa(ps.temporada)&&ps.id_equipo===s.id_equipo);
-    }).sort((a,b)=>b.id-a.id);
-  },[players,equipoMap,currentSeason]);
+    }).sort((a,b)=>{
+      // Primero por temporada (mas reciente primero: startYear desc, formato largo antes),
+      // luego por id de fichaje desc dentro de cada temporada.
+      const ya=+((a.temporada||"").slice(0,4)), yb=+((b.temporada||"").slice(0,4));
+      if(ya!==yb) return yb-ya;
+      if(a.temporada!==b.temporada) return (b.temporada||"").length-(a.temporada||"").length;
+      return b.id-a.id;
+    });
+  },[players,equipoMap,currentSeasons]);
   const ligasEnFichajes=useMemo(()=>{
     const ids=[...new Set(fichajes.map(s=>s.id_liga).filter(Boolean))];
     return ids.map(id=>ligaMap[id]).filter(Boolean).sort((a,b)=>a.nombre.localeCompare(b.nombre));
@@ -387,7 +398,7 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
           {t("home.mercado")}
           {filterLiga!=="ALL"&&(()=>{const ligaSel=ligaMap[filterLiga];return ligaSel?<span style={{fontWeight:800,fontSize:"20px",color:"var(--fx-text)",display:"flex",alignItems:"center",gap:"6px"}}>{t("home.de_liga",{liga:ligaSel.nombre})}{ligaSel.escudo&&<img loading="lazy" decoding="async" src={ligaSel.escudo} alt={ligaSel.nombre} style={{width:"22px",height:"22px",objectFit:"contain",borderRadius:"4px"}}/>}</span>:null;})()}
         </h2>
-        <p style={{fontSize:"13px",color:"var(--fx-muted)",margin:"0 0 12px"}}>{t(fichajesFiltrados.length===1?"home.temporada_mov":"home.temporada_movs",{temp:currentSeason,n:fichajesFiltrados.length})}</p>
+        <p style={{fontSize:"13px",color:"var(--fx-muted)",margin:"0 0 12px"}}>{t(fichajesFiltrados.length===1?"home.temporada_mov":"home.temporada_movs",{temp:currentSeasonsLabel,n:fichajesFiltrados.length})}</p>
         {ligasEnFichajes.length>1&&<select value={filterLiga} onChange={e=>{setFilterLiga(e.target.value);setFilterEquipo("ALL");setVisibleCount(10);}} style={{border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"7px 12px",fontSize:"13px",color:"var(--fx-label)",background:"var(--fx-card)",outline:"none",width:"100%",maxWidth:"320px"}}>
           <option value="ALL">{t("home.todas_ligas")}</option>
           {ligasEnFichajes.map(l=><option key={l.id_liga} value={l.id_liga}>{l.nombre}</option>)}
@@ -400,7 +411,7 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
       {fichajesFiltrados.length===0?(
         <div style={{textAlign:"center",padding:"60px 0",color:"var(--fx-muted)"}}>
           <div style={{fontSize:"48px",marginBottom:"12px"}}>📋</div>
-          <p style={{fontSize:"15px"}}>{fichajes.length===0?t("home.sin_fichajes_temp",{temp:currentSeason}):t("home.sin_fichajes_liga")}</p>
+          <p style={{fontSize:"15px"}}>{fichajes.length===0?t("home.sin_fichajes_temp",{temp:currentSeasonsLabel}):t("home.sin_fichajes_liga")}</p>
         </div>
       ):(
         <>
@@ -408,7 +419,7 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
             {visible.map(s=>{
               const eq=equipoMap[s.id_equipo];
               const liga=ligaMap[s.id_liga];
-              const prev=(s.player.seasons||[]).filter(ps=>ps.temporada!==currentSeason);
+              const prev=(s.player.seasons||[]).filter(ps=>!currentSeasons.includes(ps.temporada));
               const isDebut=!prev.length;
               return(
                 <div key={s.id} onClick={()=>onGoToPlayer(s.id_jugadora)}

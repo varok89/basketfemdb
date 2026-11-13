@@ -16,6 +16,32 @@ function getCurrentSeason(players){
     return ya!==yb?ya-yb:a.length-b.length;
   }).pop();
 }
+// Una temporada esta "en vuelo" desde que empieza hasta que arranca la SIGUIENTE
+// del mismo formato (regla B: una temporada extra de gracia).
+//   "YYYY-YY" (europea): Ago(YYYY) -> Jul(YYYY+2)
+//   "YYYY" (WNBA/cono sur): Nov(YYYY-1) -> Oct(YYYY+1)
+function isSeasonInFlight(season, today){
+  if(!season) return false;
+  const d=today||new Date();
+  const Y=d.getFullYear(), M=d.getMonth();
+  const m=/^(\d{4})-(\d{2})$/.exec(season);
+  if(m){
+    const y1=+m[1], y2=y1+1;
+    const start=Y>y1||(Y===y1&&M>=7);
+    const end=Y<y2+1||(Y===y2+1&&M<=6);
+    return start&&end;
+  }
+  const y=+season;
+  if(!y) return false;
+  const start=Y>y-1||(Y===y-1&&M>=10);
+  const end=Y<y+1||(Y===y+1&&M<=9);
+  return start&&end;
+}
+function getInFlightSeasons(players, today){
+  const set=new Set();
+  (players||[]).forEach(p=>(p.seasons||[]).forEach(s=>{if(s.temporada&&isSeasonInFlight(s.temporada,today))set.add(s.temporada);}));
+  return [...set].sort((a,b)=>{const ya=+a.slice(0,4), yb=+b.slice(0,4);return ya!==yb?yb-ya:b.length-a.length;});
+}
 function firstFreeId(ids,prefix,pad){
   const s=new Set(ids.map(Number).filter(n=>!isNaN(n)&&n>0));
   let i=1; while(s.has(i))i++;
@@ -733,7 +759,7 @@ export {
   POSITIONS, TIPO_LABELS, TIPO_COLORS, CHIP_STYLES, POS_C,
   COUNTRY_CODES, ACP_COUNTRIES, EU_COUNTRIES, NO_COUNTRY_FLAGS,
   inp, posStyle, calcAge,
-  getCurrentSeason, firstFreeId, firstFreeIdNum, nextSeason, prevSeasonOf,
+  getCurrentSeason, isSeasonInFlight, getInFlightSeasons, firstFreeId, firstFreeIdNum, nextSeason, prevSeasonOf,
   resolveTeamData, resolveTeamName,
   isACP, playerStatus, esEquipoEuropeo, countryCode, flagEmoji, countryFlagEmoji,
   teamHue, teamColors, teamInitials, sortS,
