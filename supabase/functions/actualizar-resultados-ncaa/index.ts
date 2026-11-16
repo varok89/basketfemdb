@@ -1,4 +1,8 @@
-// actualizar-resultados-ncaa v2
+// actualizar-resultados-ncaa v3
+// v3: cuando ESPN responde state="pre" y ev.date difiere >1h del BD.fecha_hora,
+//   UPDATE fecha_hora (reprogramaciones). Antes el partido quedaba congelado
+//   como "atrasado" porque BD apuntaba a la fecha original ya pasada.
+//   Tambien reporta id_ext_muerto cuando ESPN devuelve 404 (gameId eliminado).
 // v2: catchup incluye tambien partidos con (resultado_local=0 AND
 //   resultado_visitante=0). Antes solo cogia resultado_local IS NULL,
 //   dejando congelados 5321 partidos que cargar-schedule-ncaa escribio
@@ -32,7 +36,7 @@ Deno.serve(async (req) => {
   for (const p of (candidatos2 || [])) if (!map.has(p.id)) map.set(p.id, p);
   const candidatos = [...map.values()];
 
-  const rep = { candidatos: candidatos.length, ventana_live: candidatos1?.length || 0, catchup_pasados: candidatos2?.length || 0, actualizados: 0, live_ahora: 0, terminados: 0, boxscore_disparados: 0, catchup_boxscores: 0, sin_datos: [], cambios: [] };
+  const rep = { candidatos: candidatos.length, ventana_live: candidatos1?.length || 0, catchup_pasados: candidatos2?.length || 0, actualizados: 0, reprogramados: 0, live_ahora: 0, terminados: 0, boxscore_disparados: 0, catchup_boxscores: 0, sin_datos: [], id_ext_muerto: [], cambios: [] };
 
   if (candidatos.length > 0) {
     const boxJobs = [];
@@ -40,13 +44,28 @@ Deno.serve(async (req) => {
       const gid = p.id_ext;
       let ev;
       try { ev = await fetchJson(`https://sports.core.api.espn.com/v2/sports/basketball/leagues/womens-college-basketball/events/${gid}`); }
-      catch { rep.sin_datos.push(`${gid}:err`); continue; }
+      catch (e) {
+        const msg = String(e?.message || e);
+        if (msg === "404") rep.id_ext_muerto.push(gid);
+        else rep.sin_datos.push(`${gid}:err`);
+        continue;
+      }
       const comp = (ev.competitions || [])[0] || {};
       let status = comp.status;
       if (status?.$ref && !status?.type) { try { status = await fetchJson(status.$ref); } catch {} }
       const state = status?.type?.state;
       const period = status?.period ?? null;
       if (!state || state === "pre") {
+        // v3: si ESPN tiene una fecha distinta a BD (>1h diff), actualizar BD (partido reprogramado).
+        if (ev?.date) {
+          const espnMs = Date.parse(ev.date);
+          const bdMs = Date.parse(p.fecha_hora);
+          if (!isNaN(espnMs) && Math.abs(espnMs - bdMs) > 60 * 60 * 1000) {
+            await sb.from("partidos").update({ fecha_hora: ev.date }).eq("id", p.id);
+            rep.reprogramados++;
+            if (rep.cambios.length < 30) rep.cambios.push({ gid, state: "pre", reprogramado: `${p.fecha_hora} → ${ev.date}` });
+          }
+        }
         // v2: si el partido está PRE pero en BD tiene 0-0 (bug viejo), limpiarlo.
         if (p.resultado_local === 0 && p.resultado_visitante === 0) {
           await sb.from("partidos").update({ resultado_local: null, resultado_visitante: null, es_live: false, periodo: null }).eq("id", p.id);
