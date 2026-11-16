@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
   const jr = (b: unknown, s = 200) => new Response(JSON.stringify(b, null, 2), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
   const temporada = "2026-27";
-  const rep: any = { ok: true, scraped: 0, con_resultado: 0, matched: 0, actualizados: 0, sin_match: [] as any[], sin_equipo: [] as any[], errores: [] as string[] };
+  const rep: any = { ok: true, scraped: 0, con_resultado: 0, matched: 0, actualizados: 0, sin_match: [] as any[], sin_equipo: [] as any[], sin_resultado_pasados: [] as any[], errores: [] as string[] };
 
   let json: any;
   try {
@@ -68,8 +68,21 @@ Deno.serve(async (req) => {
     .select("id, id_equipo_local, id_equipo_visitante, fecha_hora, resultado_local, id_ext")
     .eq("id_liga", "L049").eq("temporada", temporada);
 
+  const nowMs = Date.now();
   for (const m of matches) {
-    if (!m.matchResult || m.matchResult.homeGoals == null) continue;
+    if (!m.matchResult || m.matchResult.homeGoals == null) {
+      // Debug: listar los pasados sin resultado para detectar aplazados/cancelados.
+      const fIso = fechaOsloToUTC(m.matchDate, m.matchStartTime || 0);
+      if (fIso && Date.parse(fIso) < nowMs) {
+        rep.sin_resultado_pasados.push({
+          matchId: m.matchId, fecha: fIso,
+          local: cleanTeam(m.hometeamOverriddenName || m.hometeam),
+          visitante: cleanTeam(m.awayteamOverriddenName || m.awayteam),
+          status: m.status || null,
+        });
+      }
+      continue;
+    }
     rep.con_resultado++;
     const localName = cleanTeam(m.hometeamOverriddenName || m.hometeam);
     const visName = cleanTeam(m.awayteamOverriddenName || m.awayteam);
@@ -110,5 +123,6 @@ Deno.serve(async (req) => {
 
   rep.sin_match = rep.sin_match.slice(0, 20);
   rep.sin_equipo = rep.sin_equipo.slice(0, 20);
+  rep.sin_resultado_pasados = rep.sin_resultado_pasados.slice(0, 20);
   return jr(rep);
 });
