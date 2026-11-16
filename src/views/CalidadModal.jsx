@@ -237,6 +237,9 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
     if(!totalCrear&&!totalMapear){alert("Nada que hacer");return;}
     if(!confirm("Mapear "+totalMapear+" id_espn y crear "+totalCrear+" jugadoras nuevas repartidas en "+ligaInfo.length+" equipos?"))return;
     setCarrBusy("liga_crear");
+    // Lote: pausa cada LOTE equipos para que el disco Supabase respire (evita
+    // saturar IOPS en ligas grandes como NCAA; caida 2026-11-14 fue por esto).
+    var LOTE=25,PAUSA_MS=8000;
     var out=[];
     for(var i=0;i<ligaInfo.length;i++){
       var eq=ligaInfo[i];
@@ -247,6 +250,10 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
         var j=await callFn(fn,{id_equipo:eq.id_equipo,id_liga:carrLiga,temporada:carrTemp,dry:false,crear_faltantes:true});
         out.push({id_equipo:eq.id_equipo,equipo:eq.nombre,bd_total:j.bd_total||0,espn_total:j.espn_total||0,mapeados:j.mapeados||0,solo_en_espn_obj:j.solo_en_espn_obj||[],roster:j.roster||[],creadas:j.total_creadas||0,adjuntadas:j.total_adjuntadas||0});
       }catch(e){out.push({id_equipo:eq.id_equipo,equipo:eq.nombre,error:e.message});}
+      if((i+1)%LOTE===0&&i<ligaInfo.length-1){
+        setLigaProgress({done:i+1,total:ligaInfo.length,paso:"⏸ Pausa "+Math.round(PAUSA_MS/1000)+"s (lote "+((i+1)/LOTE)+", respiro I/O)"});
+        await new Promise(r=>setTimeout(r,PAUSA_MS));
+      }
     }
     setLigaProgress({done:ligaInfo.length,total:ligaInfo.length,paso:"Creación completa"});
     setLigaInfo(out);
@@ -333,6 +340,10 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
       partidosTemp=(ptmp||[]).map(x=>x.id);
     }
     var UMBRAL=carrLiga==="L006"?40:20; // WNBA regular ~44, NCAA ~28
+    // Lote: pausa cada LOTE jugadoras para que el disco Supabase respire.
+    // Cada cargar-carrera-espn-jugadora genera ~28 partidos y 28 rows boxscore =
+    // mucho I/O. En NCAA (5k+ jugadoras) sin pausa satura IOPS (caida 2026-11-14).
+    var LOTE=50,PAUSA_MS=10000;
     for(var i=0;i<todas.length;i++){
       var p=todas[i];
       setLigaProgress({done:i,total:todas.length,paso:"Cargando "+p.nombre});
@@ -384,6 +395,10 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
         }
       }catch(e){log[log.length-1]={jugadora:p.nombre,estado:"❌ "+e.message};}
       setCarrLog([].concat(log));
+      if((i+1)%LOTE===0&&i<todas.length-1){
+        setLigaProgress({done:i+1,total:todas.length,paso:"⏸ Pausa "+Math.round(PAUSA_MS/1000)+"s (lote "+((i+1)/LOTE)+", respiro I/O)"});
+        await new Promise(r=>setTimeout(r,PAUSA_MS));
+      }
     }
     setLigaProgress({done:todas.length,total:todas.length,paso:"Carga completa"});
     // Auto-saneo WNBA (playoffs + CC + consolidar CC Finals duplicados)
