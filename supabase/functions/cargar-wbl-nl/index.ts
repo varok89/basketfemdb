@@ -1,9 +1,15 @@
-// cargar-wbl-nl v1
-// Scraper Women's Basketball League (L050, Países Bajos) desde basketball.nl.
+// cargar-wbl-nl v2
+// v2: INSERT fallback cuando sin_match. El fixture `fuente='nbb'` inicial venia
+//     desincronizado respecto a basketball.nl (mismos equipos, pairings
+//     distintos). Se limpiaron los 30 fantasmas y el scraper ahora inserta
+//     cada partido no visto en BD con fecha_hora extraida del <h5
+//     class="et_pb_toggle_title">Week N - DD maand / weekday DD maand</h5>
+//     mas cercano arriba. fuente='basketball.nl'.
+// v1: Scraper Women's Basketball League (L050, Paises Bajos) desde basketball.nl.
 // Extrae {teamA, teamB, scoreA, scoreB, gameId NBB} de los partidos jugados.
 // Pobla id_ext_fibalive + resultado en partidos L050; el cron existente
 // actualizar-resultados-genius (ligas.fuente_live='genius') se encarga de
-// parciales y boxscore vía livestats.dcd.shared.geniussports.com.
+// parciales y boxscore via livestats.dcd.shared.geniussports.com.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -18,15 +24,37 @@ const norm = (s: string) => (s || "")
   .toLowerCase().normalize("NFD")
   .replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
-interface MatchWeb { gameId: string; local: string; visitante: string; sl: number; sv: number; }
+interface MatchWeb { gameId: string; local: string; visitante: string; sl: number; sv: number; h5Title: string | null; }
+
+const DUTCH_MONTHS: Record<string, number> = {
+  januari: 1, februari: 2, maart: 3, april: 4, mei: 5, juni: 6,
+  juli: 7, augustus: 8, september: 9, oktober: 10, november: 11, december: 12,
+};
+
+function parseFechaH5(h5: string | null): string | null {
+  if (!h5) return null;
+  const re = /(\d{1,2})\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)/gi;
+  const matches = [...h5.matchAll(re)];
+  if (!matches.length) return null;
+  const last = matches[matches.length - 1];
+  const day = parseInt(last[1], 10);
+  const mon = DUTCH_MONTHS[last[2].toLowerCase()];
+  if (!mon || !day) return null;
+  // Temporada 2026-27: sep-dec -> 2026, ene-ago -> 2027. Hora placeholder 17 UTC
+  // (18:00 Amsterdam en invierno, 19:00 en verano).
+  const year = mon >= 9 ? 2026 : 2027;
+  return new Date(Date.UTC(year, mon - 1, day, 17, 0, 0)).toISOString();
+}
 
 function parseMatches(html: string): MatchWeb[] {
   // Ancla: /NBB/{gameId}/. Para cada ocurrencia, miramos los 400 chars
   // anteriores, limpiamos tags HTML y buscamos el ÚLTIMO patrón
   // "LOCAL – VISITANTE, SL-SV" (evita backtracking catastrófico).
+  // h5Title: título "Week N - ..." más cercano ARRIBA del gameId para fecha.
   const out: MatchWeb[] = [];
   const seen = new Set<string>();
   const nbbRe = /\/NBB\/(\d+)\//g;
+  const h5Re = /<h5[^>]*class="[^"]*et_pb_toggle_title[^"]*"[^>]*>([^<]+)<\/h5>/g;
   for (const m of html.matchAll(nbbRe)) {
     const gameId = m[1];
     if (seen.has(gameId)) continue;
@@ -49,8 +77,17 @@ function parseMatches(html: string): MatchWeb[] {
     const sl = parseInt(last[3], 10);
     const sv = parseInt(last[4], 10);
     if (!local || !visitante || isNaN(sl) || isNaN(sv)) continue;
+    // h5 más cercano ARRIBA (en HTML original, no limpiado). Iterar todos
+    // los h5 que aparecen antes del gameId y quedarse con el último.
+    let h5Title: string | null = null;
+    h5Re.lastIndex = 0;
+    let h5m: RegExpExecArray | null;
+    while ((h5m = h5Re.exec(html)) !== null) {
+      if (h5m.index >= idx) break;
+      h5Title = h5m[1].trim();
+    }
     seen.add(gameId);
-    out.push({ gameId, local, visitante, sl, sv });
+    out.push({ gameId, local, visitante, sl, sv, h5Title });
   }
   return out;
 }
@@ -68,7 +105,7 @@ Deno.serve(async (req) => {
   const jr = (b: unknown, s = 200) => new Response(JSON.stringify(b, null, 2), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
   const temporada = "2026-27";
-  const rep: any = { ok: true, scraped: 0, resueltos: 0, actualizados: 0, ya_tenian_id_fibalive: 0, sin_match: [] as any[], sin_equipo: [] as any[], errores: [] as string[] };
+  const rep: any = { ok: true, scraped: 0, resueltos: 0, actualizados: 0, insertados: 0, ya_tenian_id_fibalive: 0, sin_match: [] as any[], sin_equipo: [] as any[], sin_fecha: [] as any[], errores: [] as string[] };
 
   const html = await fetchText(URL_WBL);
   if (!html) return jr({ ok: false, error: "no HTML WBL" }, 502);
@@ -106,11 +143,24 @@ Deno.serve(async (req) => {
       !usadosIds.has(r.id)
     );
     if (!row) {
-      // Si ya tiene id_ext_fibalive con otro gameId, lo marcamos; si no hay fila libre, sin_match
+      // Si ya tiene id_ext_fibalive con otro gameId, lo marcamos; si no hay fila libre: INSERT.
       const yaMarcado = (enBD || []).some(r =>
         r.id_equipo_local === idLoc && r.id_equipo_visitante === idVis && r.id_ext_fibalive === m.gameId);
       if (yaMarcado) { rep.ya_tenian_id_fibalive++; continue; }
-      rep.sin_match.push({ gameId: m.gameId, local: m.local, visitante: m.visitante });
+      const fechaISO = parseFechaH5(m.h5Title);
+      if (!fechaISO) {
+        rep.sin_fecha.push({ gameId: m.gameId, local: m.local, visitante: m.visitante, h5: m.h5Title });
+        continue;
+      }
+      const { error: errIns } = await sb.from("partidos").insert({
+        id_liga: "L050", temporada,
+        id_equipo_local: idLoc, id_equipo_visitante: idVis,
+        fecha_hora: fechaISO,
+        resultado_local: m.sl, resultado_visitante: m.sv,
+        id_ext_fibalive: m.gameId, fuente: "basketball.nl",
+      });
+      if (errIns) rep.errores.push(`INSERT ${m.gameId}: ${errIns.message}`);
+      else rep.insertados++;
       continue;
     }
     usadosIds.add(row.id);
