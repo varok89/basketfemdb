@@ -1,9 +1,17 @@
-// cargar-bih-l033 v2
+// cargar-bih-l033 v3
+// v3: parser JSON-LD en vez de chunk HTML. v2 reportaba matched/scraped>0 pero
+//     actualizados=0 porque el chunk de 2500 chars capturaba selectors del
+//     partido vecino (gameId siguiente asignado al partido actual: off-by-one
+//     en id_ext). sportdc.net embebe 1 <script type="application/ld+json">
+//     SportsEvent por partido con url/homeTeam/awayTeam/startDate (ISO con tz)
+//     y description="Local – Visitante SL:SV". 1 bloque = 1 partido, imposible
+//     el cruce. Añade scraped_detalle/matched_detalle al reporte para debug.
+//     Elimina fechaSarajevoToUTC.
 // v2: tolerancia fecha match ±48h (BD tiene fechas placeholder que no cuadran
 // con las reales de sportdc.net; 4 partidos quedaban sin_match en v1).
 // v1: Scraper Prvenstvo BiH Žene (L033, Bosnia) desde sportdc.net.
-// Itera rondas 1..22 (early-stop 2 vacías), parsea HTML SSR, match equipos
-// via equipos_alias source='bih'. UPDATE idempotente por (equipos+fecha ±48h).
+// Itera rondas 1..22 (early-stop 2 vacías), match equipos via equipos_alias
+// source='bih'. UPDATE idempotente por (equipos+fecha ±48h).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -13,7 +21,6 @@ const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" };
 const BASE = "https://sportdc.net/league/6624-prvenstvo-bih/round/";
-const TZ = "Europe/Sarajevo";
 
 const norm = (s: string) => (s || "")
   .toLowerCase().normalize("NFD")
@@ -21,42 +28,35 @@ const norm = (s: string) => (s || "")
 
 interface MatchWeb { gameId: string; fechaISO: string; local: string; visitante: string; sl: number; sv: number; }
 
-function fechaSarajevoToUTC(dmy: string, hhmm: string): string | null {
-  const dm = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(dmy);
-  const hm = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
-  if (!dm || !hm) return null;
-  const D = +dm[1], M = +dm[2], Y = +dm[3], h = +hm[1], mn = +hm[2];
-  const asUTC = new Date(Date.UTC(Y, M - 1, D, h, mn, 0));
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(asUTC);
-  const get = (t: string) => parseInt(parts.find(p => p.type === t)?.value || "0", 10);
-  const tzMs = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
-  return new Date(asUTC.getTime() - (tzMs - asUTC.getTime())).toISOString();
-}
-
 function parseRound(html: string): MatchWeb[] {
   const out: MatchWeb[] = [];
   const seen = new Set<string>();
-  const gameRe = /href=['"]\/game\/(\d+)-[^'"]+['"]/g;
-  for (const m of html.matchAll(gameRe)) {
-    const gameId = m[1];
-    if (seen.has(gameId)) continue;
-    const idx = m.index!;
-    const start = Math.max(0, idx - 2500);
-    const chunk = html.substring(start, idx + 50);
-    const fechaM = /(\d{2}\.\d{2}\.\d{4})[\s\S]{0,300}?(\d{1,2}:\d{2})/.exec(chunk);
-    const localM = /team-host[^>]*>\s*([^<]+?)\s*</.exec(chunk);
-    const visM = /team-guest[^>]*>\s*([^<]+?)\s*</.exec(chunk);
-    const slM = /res-host[\s\S]*?<div[^>]*>\s*(\d{1,3})\s*</.exec(chunk);
-    const svM = /res-guest[\s\S]*?<div[^>]*>\s*(\d{1,3})\s*</.exec(chunk);
-    if (!fechaM || !localM || !visM || !slM || !svM) continue;
-    const fechaISO = fechaSarajevoToUTC(fechaM[1], fechaM[2]);
-    if (!fechaISO) continue;
-    seen.add(gameId);
-    out.push({
-      gameId, fechaISO,
-      local: localM[1].trim(), visitante: visM[1].trim(),
-      sl: parseInt(slM[1], 10), sv: parseInt(svM[1], 10),
-    });
+  const scriptRe = /<script\s+type=["']application\/ld\+json["']\s*>([\s\S]*?)<\/script>/g;
+  for (const m of html.matchAll(scriptRe)) {
+    const raw = m[1].trim();
+    if (!raw.includes('"SportsEvent"')) continue;
+    try {
+      const data = JSON.parse(raw);
+      const url = data.url || "";
+      const gameM = /\/game\/(\d+)/.exec(url);
+      if (!gameM) continue;
+      const gameId = gameM[1];
+      if (seen.has(gameId)) continue;
+      const local = String(data.homeTeam?.name || "").trim();
+      const visitante = String(data.awayTeam?.name || "").trim();
+      const desc = String(data.description || "");
+      const scoreM = /(\d{1,3}):(\d{1,3})\s*$/.exec(desc);
+      if (!local || !visitante || !data.startDate || !scoreM) continue;
+      const dt = new Date(data.startDate);
+      if (isNaN(dt.getTime())) continue;
+      seen.add(gameId);
+      out.push({
+        gameId,
+        fechaISO: dt.toISOString(),
+        local, visitante,
+        sl: parseInt(scoreM[1], 10), sv: parseInt(scoreM[2], 10),
+      });
+    } catch { continue; }
   }
   return out;
 }
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   const jr = (b: unknown, s = 200) => new Response(JSON.stringify(b, null, 2), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
   const temporada = "2026-27";
-  const rep: any = { ok: true, rondas: 0, scraped: 0, matched: 0, actualizados: 0, sin_match: [] as any[], sin_equipo: [] as any[], errores: [] as string[] };
+  const rep: any = { ok: true, rondas: 0, scraped: 0, matched: 0, actualizados: 0, sin_match: [] as any[], sin_equipo: [] as any[], scraped_detalle: [] as any[], matched_detalle: [] as any[], errores: [] as string[] };
 
   const { data: aliases, error: errAlias } = await sb.from("equipos_alias").select("id_equipo, alias_normalizado").eq("source", "bih");
   if (errAlias) return jr({ ok: false, error: `alias: ${errAlias.message}` }, 500);
@@ -102,6 +102,7 @@ Deno.serve(async (req) => {
     }
   }
   rep.scraped = todos.length;
+  rep.scraped_detalle = todos.map(p => ({ gameId: p.gameId, local: p.local, visitante: p.visitante, fecha: p.fechaISO, sl: p.sl, sv: p.sv }));
 
   const usadosIds = new Set<number>();
   for (const p of todos) {
@@ -123,6 +124,7 @@ Deno.serve(async (req) => {
     }
     usadosIds.add(row.id);
     rep.matched++;
+    rep.matched_detalle.push({ gameId: p.gameId, rowId: row.id, needsRes: row.resultado_local === null, needsIdExt: !row.id_ext });
 
     const needsResultado = row.resultado_local === null;
     const needsIdExt = !row.id_ext;
