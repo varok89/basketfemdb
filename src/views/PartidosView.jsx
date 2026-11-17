@@ -2521,6 +2521,127 @@ function StandingFinal({psLiga,equipoMap,temporada,onGoToTeam,mvpPlayer,onGoToPl
   );
 }
 
+/* ── NCAAClasificacion: clasificación L020 agrupada por conferencia ─────────
+   NCAA tiene 364 equipos repartidos en ~33 conferencias (equipos.conferencia).
+   Selector de conferencia + tabla con Overall (V-D, PCT), Home, Away y Conf (V-D, PCT).
+   Reusa calcTablaGrupo para computar récord por subconjunto de partidos. */
+function NCAAClasificacion({psLiga,equipoMap,temporada,onGoToTeam,onBack}){
+  const equipos=useMemo(()=>Object.values(equipoMap),[equipoMap]);
+  const confs=useMemo(()=>{
+    const s=new Set();
+    equipos.forEach(e=>{if(e.conferencia)s.add(e.conferencia);});
+    return[...s].sort((a,b)=>a.localeCompare(b));
+  },[equipos]);
+  const [conf,setConf]=useState(()=>confs[0]||"");
+  const teamsConf=useMemo(()=>equipos.filter(e=>e.conferencia===conf),[equipos,conf]);
+  const idsConf=useMemo(()=>new Set(teamsConf.map(e=>e.id_equipo)),[teamsConf]);
+
+  const filas=useMemo(()=>{
+    const psEquipo=psLiga.filter(p=>idsConf.has(p.id_equipo_local)||idsConf.has(p.id_equipo_visitante));
+    const overall=calcTablaGrupo(psEquipo).filter(x=>idsConf.has(x.id));
+    const psConf=psLiga.filter(p=>idsConf.has(p.id_equipo_local)&&idsConf.has(p.id_equipo_visitante));
+    const conft=Object.fromEntries(calcTablaGrupo(psConf).map(x=>[x.id,x]));
+    const home={},away={};
+    psEquipo.forEach(p=>{
+      if(p.resultado_local==null||p.resultado_visitante==null)return;
+      if(getPartidoEstado(p)==="en_juego")return;
+      const sl=p.resultado_local,sv=p.resultado_visitante;
+      if(idsConf.has(p.id_equipo_local)){
+        home[p.id_equipo_local]=home[p.id_equipo_local]||{pg:0,pp:0};
+        if(sl>sv)home[p.id_equipo_local].pg++;else home[p.id_equipo_local].pp++;
+      }
+      if(idsConf.has(p.id_equipo_visitante)){
+        away[p.id_equipo_visitante]=away[p.id_equipo_visitante]||{pg:0,pp:0};
+        if(sv>sl)away[p.id_equipo_visitante].pg++;else away[p.id_equipo_visitante].pp++;
+      }
+    });
+    return overall.map(x=>{
+      const c=conft[x.id]||{pg:0,pp:0,pts:0};
+      const h=home[x.id]||{pg:0,pp:0};
+      const a=away[x.id]||{pg:0,pp:0};
+      const pct=x.pj?x.pg/x.pj:0, cpj=c.pg+c.pp, cpct=cpj?c.pg/cpj:0;
+      return{...x,home:h,away:a,conf:{pg:c.pg,pp:c.pp,pts:c.pts},pct,cpct};
+    }).sort((A,B)=>{
+      if(B.conf.pts!==A.conf.pts)return B.conf.pts-A.conf.pts;
+      if(B.cpct!==A.cpct)return B.cpct-A.cpct;
+      if(B.pts!==A.pts)return B.pts-A.pts;
+      return B.dif-A.dif;
+    });
+  },[psLiga,idsConf]);
+
+  const pct=v=>v.toFixed(3).replace(/^0/,"");
+  return(
+    <div style={{maxWidth:"780px",margin:"0 auto",padding:"16px",fontFamily:"system-ui,sans-serif"}}>
+      <button onClick={onBack} style={{background:"none",border:"none",color:"#9333ea",fontWeight:700,fontSize:"15px",cursor:"pointer",padding:"0 0 16px"}}>← Volver</button>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px",flexWrap:"wrap",gap:"10px"}}>
+        <h1 style={{fontWeight:800,fontSize:"20px",color:"var(--fx-text)",margin:0}}>🏆 Clasificación NCAA</h1>
+        <select value={conf} onChange={e=>setConf(e.target.value)}
+          style={{border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"8px 14px",fontSize:"13px",color:"var(--fx-label)",background:"var(--fx-card)",outline:"none",fontWeight:600}}>
+          {confs.map(c=><option key={c} value={c}>{c} ({equipos.filter(e=>e.conferencia===c).length})</option>)}
+        </select>
+      </div>
+      <div style={{background:"var(--fx-card)",borderRadius:"16px",overflow:"hidden",boxShadow:"0 1px 6px rgba(0,0,0,0.07)"}}>
+        <div style={{background:"var(--fx-lila-bg)",padding:"10px 16px",borderBottom:"1px solid var(--fx-lila-border)"}}>
+          <span style={{fontWeight:800,fontSize:"14px",color:"var(--fx-lila-text)"}}>{conf}</span>
+        </div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:"12px"}}>
+            <thead>
+              <tr style={{background:"var(--fx-lila-bg)"}}>
+                <th style={{textAlign:"left",padding:"8px 10px",color:"var(--fx-muted)"}}>#</th>
+                <th style={{textAlign:"left",padding:"8px 10px",color:"var(--fx-muted)"}}>Equipo</th>
+                <th style={{textAlign:"center",padding:"8px 6px",color:"#7c3aed",fontWeight:800}} colSpan={2}>Conf.</th>
+                <th style={{textAlign:"center",padding:"8px 6px",color:"var(--fx-muted)"}} colSpan={2}>Overall</th>
+                <th style={{textAlign:"center",padding:"8px 6px",color:"var(--fx-muted)"}}>Home</th>
+                <th style={{textAlign:"center",padding:"8px 6px",color:"var(--fx-muted)"}}>Away</th>
+                <th style={{textAlign:"center",padding:"8px 6px",color:"var(--fx-muted)"}}>DIF</th>
+              </tr>
+              <tr style={{background:"var(--fx-lila-bg)",fontSize:"10px"}}>
+                <th/><th/>
+                <th style={{textAlign:"center",padding:"0 6px 6px",color:"#7c3aed"}}>V-D</th>
+                <th style={{textAlign:"center",padding:"0 6px 6px",color:"#7c3aed"}}>PCT</th>
+                <th style={{textAlign:"center",padding:"0 6px 6px",color:"var(--fx-muted2)"}}>V-D</th>
+                <th style={{textAlign:"center",padding:"0 6px 6px",color:"var(--fx-muted2)"}}>PCT</th>
+                <th style={{textAlign:"center",padding:"0 6px 6px",color:"var(--fx-muted2)"}}>V-D</th>
+                <th style={{textAlign:"center",padding:"0 6px 6px",color:"var(--fx-muted2)"}}>V-D</th>
+                <th/>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f,i)=>{
+                const team=equipoMap[f.id];
+                return(
+                  <tr key={f.id} onClick={()=>onGoToTeam&&onGoToTeam(f.id,temporada)}
+                    style={{borderTop:"1px solid var(--fx-border2)",cursor:onGoToTeam?"pointer":"default"}}>
+                    <td style={{padding:"10px 10px",fontWeight:700,color:"#94a3b8"}}>{i+1}</td>
+                    <td style={{padding:"10px 10px"}}>
+                      <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                        {team?.escudo&&<img loading="lazy" decoding="async" src={team.escudo} alt="" style={{width:22,height:22,objectFit:"contain"}}/>}
+                        <span style={{fontWeight:600,color:"var(--fx-text)",whiteSpace:"nowrap"}}>{team?.nombre||f.id}</span>
+                      </div>
+                    </td>
+                    <td style={{textAlign:"center",padding:"10px 6px",fontWeight:700,color:"#7c3aed"}}>{f.conf.pg}-{f.conf.pp}</td>
+                    <td style={{textAlign:"center",padding:"10px 6px",fontWeight:700,color:"#7c3aed"}}>{pct(f.cpct)}</td>
+                    <td style={{textAlign:"center",padding:"10px 6px",color:"var(--fx-label)"}}>{f.pg}-{f.pp}</td>
+                    <td style={{textAlign:"center",padding:"10px 6px",color:"var(--fx-label)"}}>{pct(f.pct)}</td>
+                    <td style={{textAlign:"center",padding:"10px 6px",color:"var(--fx-label)"}}>{f.home.pg}-{f.home.pp}</td>
+                    <td style={{textAlign:"center",padding:"10px 6px",color:"var(--fx-label)"}}>{f.away.pg}-{f.away.pp}</td>
+                    <td style={{textAlign:"center",padding:"10px 6px",color:f.dif>0?"#16a34a":f.dif<0?"#dc2626":"#475569",fontWeight:600}}>{f.dif>0?"+":""}{f.dif}</td>
+                  </tr>
+                );
+              })}
+              {!filas.length&&<tr><td colSpan={9} style={{textAlign:"center",padding:"24px",color:"var(--fx-muted2)"}}>Sin equipos en esta conferencia.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div style={{fontSize:"11px",color:"var(--fx-muted2)",textAlign:"center",marginTop:"12px",lineHeight:"1.7"}}>
+        Orden por récord de conferencia (V-D, luego PCT). Overall y Home/Away incluyen todos los partidos de la temporada.
+      </div>
+    </div>
+  );
+}
+
 function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInicial,onBack,onGoToTeam,onOpenPartido,onVistaChange,mvps,players,onGoToPlayer,equiposNombres}){
   const t = useT();
   const equipoMapBase=useMemo(()=>{const m={};equipos.forEach(e=>m[e.id_equipo]=e);return m;},[equipos]);
@@ -2574,6 +2695,9 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
 
   // WNBA tiene vista dedicada (Global/East/West/Playoffs), delegar antes del early-return
   if(ligaId==="L006")return <WNBAClasificacion psLiga={psLiga} equipoMap={equipoMap} temporada={temporada} onOpenPartido={onOpenPartido} onGoToTeam={onGoToTeam} onBack={onBack}/>;
+
+  // NCAA (L020): 364 equipos, agrupar por conferencia (equipos.conferencia).
+  if(ligaId==="L020")return <NCAAClasificacion psLiga={psLiga} equipoMap={equipoMap} temporada={temporada} onGoToTeam={onGoToTeam} onBack={onBack}/>;
 
   // Euroliga: estructura propia (1a ronda, 2a ronda, play-ins, final six)
   const esEuroliga=useMemo(()=>psLiga.some(p=>/^Primera Ronda/i.test(p.notas||""))&&psLiga.some(p=>/^Segunda Ronda/i.test(p.notas||"")),[psLiga]);
