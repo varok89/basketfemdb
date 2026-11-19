@@ -1,7 +1,7 @@
 // src/views/PartidosView.jsx
 // Extraído de App.jsx (Fase 2 refactor, 2026-09-15).
 import { useState, useEffect, useRef, useMemo, useCallback, lazy } from "react";
-import { supabase, callFn } from "../lib/supabaseClient";
+import { supabase, callFn, fetchAll } from "../lib/supabaseClient";
 import { useT, locale } from "../lib/i18n";
 import { Avatar, Fld, TeamBadge, inp, resolveTeamData } from "../lib/ui";
 import { ChannelFavicon } from "../lib/utils";
@@ -1087,7 +1087,7 @@ function PartidosView({partidos,equipos,ligas,players,mvps,equiposNombres,openCl
 
   if(clasiLigaId){
     const [cLiga,cTemporada]=clasiLigaId.split("|");
-    return <ClasificacionGrupos partidos={partidos} equipos={equipos} ligas={ligas} ligaId={cLiga} temporada={cTemporada} vistaInicial={clasiVista} onBack={()=>window.history.back()} onGoToTeam={onGoToTeam} onOpenPartido={abrirFicha} onVistaChange={setClasiVista} mvps={mvps} players={players} onGoToPlayer={onGoToPlayer} equiposNombres={equiposNombres}/>;
+    return <ClasificacionLoader cLiga={cLiga} cTemporada={cTemporada} partidosGlobal={partidos} equipos={equipos} ligas={ligas} vistaInicial={clasiVista} onBack={()=>window.history.back()} onGoToTeam={onGoToTeam} onOpenPartido={abrirFicha} onVistaChange={setClasiVista} mvps={mvps} players={players} onGoToPlayer={onGoToPlayer} equiposNombres={equiposNombres}/>;
   }
 
   if(modal){
@@ -2640,6 +2640,37 @@ function NCAAClasificacion({psLiga,equipoMap,temporada,onGoToTeam,onBack}){
       </div>
     </div>
   );
+}
+
+/* Pre-fetch por liga+temporada: el array global sólo trae ventana ±30d (fase 1) y
+   histórico desde año-2 excluyendo L020. Para la clasificación hay que ir a BD
+   filtrando por id_liga y temporada. fetchAll ya pagina de 1000 en 1000. */
+function ClasificacionLoader({cLiga,cTemporada,partidosGlobal,...rest}){
+  const [ps,setPs]=useState(()=>(partidosGlobal||[]).filter(p=>p.id_liga===cLiga&&(p.temporada||"")===(cTemporada||"")));
+  const [loading,setLoading]=useState(true);
+  useEffect(()=>{
+    let alive=true;
+    (async()=>{
+      setLoading(true);
+      try{
+        const {data}=await fetchAll("partidos",{
+          order:"fecha_hora",
+          select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",
+          filter:q=>q.eq("id_liga",cLiga).eq("temporada",cTemporada||""),
+        });
+        if(alive)setPs(data||[]);
+      }catch(e){console.warn("Clasificación fetch falló:",e?.message||e);}
+      finally{if(alive)setLoading(false);}
+    })();
+    return()=>{alive=false;};
+  },[cLiga,cTemporada]);
+  if(loading&&!ps.length)return(
+    <div style={{maxWidth:"700px",margin:"0 auto",padding:"16px"}}>
+      <button onClick={rest.onBack} style={{background:"none",border:"none",color:"#9333ea",fontWeight:700,fontSize:"15px",cursor:"pointer",padding:"0 0 16px"}}>← Volver</button>
+      <p style={{color:"var(--fx-muted2)",textAlign:"center",paddingTop:"40px"}}>Cargando clasificación…</p>
+    </div>
+  );
+  return <ClasificacionGrupos partidos={ps} ligaId={cLiga} temporada={cTemporada} {...rest}/>;
 }
 
 function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInicial,onBack,onGoToTeam,onOpenPartido,onVistaChange,mvps,players,onGoToPlayer,equiposNombres}){
