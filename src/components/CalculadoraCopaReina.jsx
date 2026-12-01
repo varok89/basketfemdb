@@ -1,0 +1,246 @@
+import { useMemo, useState } from "react";
+
+// Calculadora interactiva Copa de la Reina: top 8 de L001 al final de la 1ª vuelta (jornada 15).
+// Jugados: fijos. Pendientes: botones Local/Visit (marcador sintético 80-70 para que pese basket-average).
+// Desempates FEB: W → head-to-head W → diff particular → diff general → PF.
+const JORNADA_CORTE = 15;
+const TOP_COPA = 8;
+const SYNTH_W = 80, SYNTH_L = 70;
+
+const jornadaDe = p => {
+  const m = /(?:^|·\s*)jornada\s+(\d+)/i.exec(p.notas || "");
+  return m ? parseInt(m[1], 10) : null;
+};
+
+function aplicarPredicciones(partidos, preds) {
+  const out = [];
+  for (const p of partidos) {
+    const yaJugado = p.resultado_local != null && p.resultado_visitante != null;
+    if (yaJugado) { out.push(p); continue; }
+    const pred = preds[p.id];
+    if (!pred) continue;
+    const l = pred === "L" ? SYNTH_W : SYNTH_L;
+    const v = pred === "L" ? SYNTH_L : SYNTH_W;
+    out.push({ ...p, resultado_local: l, resultado_visitante: v, _simulado: true });
+  }
+  return out;
+}
+
+// Sistema W/L 2026-27 (no puntos). Orden: W → hth W → diff hth → diff → PF.
+function calcTabla(partidos) {
+  const stats = {};
+  const init = id => { if (id && !stats[id]) stats[id] = { id, pj: 0, pg: 0, pp: 0, pf: 0, pc: 0, dif: 0 }; };
+  partidos.forEach(p => {
+    init(p.id_equipo_local); init(p.id_equipo_visitante);
+    if (p.resultado_local == null || p.resultado_visitante == null) return;
+    const sl = p.resultado_local, sv = p.resultado_visitante;
+    stats[p.id_equipo_local].pj++;   stats[p.id_equipo_visitante].pj++;
+    stats[p.id_equipo_local].pf += sl; stats[p.id_equipo_local].pc += sv;
+    stats[p.id_equipo_visitante].pf += sv; stats[p.id_equipo_visitante].pc += sl;
+    if (sl > sv) { stats[p.id_equipo_local].pg++; stats[p.id_equipo_visitante].pp++; }
+    else         { stats[p.id_equipo_visitante].pg++; stats[p.id_equipo_local].pp++; }
+  });
+  Object.values(stats).forEach(e => { e.dif = e.pf - e.pc; });
+
+  const jugadoEntre = {};
+  partidos.forEach(p => {
+    if (p.resultado_local == null || p.resultado_visitante == null) return;
+    const k = [p.id_equipo_local, p.id_equipo_visitante].sort().join("|");
+    jugadoEntre[k] = (jugadoEntre[k] || 0) + 1;
+  });
+  const arr = Object.values(stats);
+  arr.sort((a, b) => {
+    if (b.pg !== a.pg) return b.pg - a.pg;
+    const tied = arr.filter(x => x.pg === a.pg).map(x => x.id);
+    let rr = tied.length >= 2;
+    for (let i = 0; i < tied.length && rr; i++) {
+      for (let j = i + 1; j < tied.length; j++) {
+        const k = [tied[i], tied[j]].sort().join("|");
+        if (!jugadoEntre[k]) { rr = false; break; }
+      }
+    }
+    if (rr) {
+      const h = {};
+      tied.forEach(id => { h[id] = { pg: 0, pf: 0, pc: 0 }; });
+      partidos.forEach(p => {
+        if (p.resultado_local == null || p.resultado_visitante == null) return;
+        if (!tied.includes(p.id_equipo_local) || !tied.includes(p.id_equipo_visitante)) return;
+        const sl = p.resultado_local, sv = p.resultado_visitante;
+        h[p.id_equipo_local].pf += sl; h[p.id_equipo_local].pc += sv;
+        h[p.id_equipo_visitante].pf += sv; h[p.id_equipo_visitante].pc += sl;
+        if (sl > sv) h[p.id_equipo_local].pg++; else h[p.id_equipo_visitante].pg++;
+      });
+      const hA = h[a.id] || { pg: 0, pf: 0, pc: 0 };
+      const hB = h[b.id] || { pg: 0, pf: 0, pc: 0 };
+      if (hB.pg !== hA.pg) return hB.pg - hA.pg;
+      const dA = hA.pf - hA.pc, dB = hB.pf - hB.pc;
+      if (dB !== dA) return dB - dA;
+    }
+    if (b.dif !== a.dif) return b.dif - a.dif;
+    return b.pf - a.pf;
+  });
+  return arr;
+}
+
+export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
+  const [preds, setPreds] = useState({});
+
+  const partidosL001 = useMemo(() => {
+    return (partidos || []).filter(p => {
+      if (p.id_liga !== "L001") return false;
+      if ((p.temporada || "") !== "2026-27") return false;
+      const j = jornadaDe(p);
+      return j != null && j <= JORNADA_CORTE;
+    });
+  }, [partidos]);
+
+  const equipoMap = useMemo(() => {
+    const m = {};
+    (equipos || []).forEach(e => { m[e.id_equipo] = e; });
+    return m;
+  }, [equipos]);
+
+  const partidosConPred = useMemo(() => aplicarPredicciones(partidosL001, preds), [partidosL001, preds]);
+  const tabla = useMemo(() => calcTabla(partidosConPred), [partidosConPred]);
+
+  // Zona de corte "delicada": puestos 6-10 tras la clasificación actual
+  const idsEnZona = useMemo(() => {
+    const ids = new Set();
+    for (let i = 5; i < Math.min(tabla.length, 10); i++) ids.add(tabla[i].id);
+    return ids;
+  }, [tabla]);
+
+  const pendientesPorJornada = useMemo(() => {
+    const mp = {};
+    partidosL001.forEach(p => {
+      if (p.resultado_local != null && p.resultado_visitante != null) return;
+      const j = jornadaDe(p);
+      if (j == null) return;
+      if (!mp[j]) mp[j] = [];
+      mp[j].push(p);
+    });
+    Object.values(mp).forEach(arr => arr.sort((a, b) => (a.fecha_hora || "").localeCompare(b.fecha_hora || "")));
+    return Object.entries(mp).map(([j, ps]) => [parseInt(j, 10), ps]).sort((a, b) => a[0] - b[0]);
+  }, [partidosL001]);
+
+  const totalJugados = partidosL001.filter(p => p.resultado_local != null && p.resultado_visitante != null).length;
+  const totalPendientes = partidosL001.length - totalJugados;
+  const totalPredichos = Object.values(preds).filter(Boolean).length;
+
+  const setPred = (id, val) => setPreds(prev => {
+    const n = { ...prev };
+    if (prev[id] === val) delete n[id]; else n[id] = val;
+    return n;
+  });
+  const resetPreds = () => setPreds({});
+  const todosLocales = () => {
+    const n = {};
+    partidosL001.forEach(p => { if (p.resultado_local == null) n[p.id] = "L"; });
+    setPreds(n);
+  };
+
+  const nombreEq = id => equipoMap[id]?.nombre || id;
+  const escudoEq = id => equipoMap[id]?.escudo || null;
+
+  return (
+    <div style={{ maxWidth: 820, margin: "0 auto", padding: 16, fontFamily: "system-ui,sans-serif" }}>
+      <button onClick={onBack} style={{ background: "none", border: "none", color: "#9333ea", fontWeight: 700, fontSize: 15, cursor: "pointer", padding: "0 0 16px" }}>← Volver</button>
+      <h1 style={{ fontWeight: 800, fontSize: 22, color: "var(--fx-text)", margin: "0 0 4px" }}>📊 Calculadora Copa de la Reina</h1>
+      <p style={{ color: "var(--fx-muted2)", fontSize: 13, margin: "0 0 18px" }}>
+        Simula los resultados de la 1ª vuelta (hasta jornada {JORNADA_CORTE}) y mira cómo quedaría el top {TOP_COPA} que se clasifica para la Copa.
+      </p>
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14, fontSize: 12, color: "var(--fx-muted)", alignItems: "center" }}>
+        <span><b>{totalJugados}</b> jugados</span>
+        <span>·</span>
+        <span><b>{totalPendientes}</b> pendientes</span>
+        <span>·</span>
+        <span><b>{totalPredichos}</b> predichos</span>
+        <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+          <button onClick={todosLocales} style={{ background: "var(--fx-hover)", border: "1px solid var(--fx-border)", borderRadius: 8, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer", color: "var(--fx-muted)" }}>Locales ganan todo</button>
+          <button onClick={resetPreds} disabled={!totalPredichos} style={{ background: "var(--fx-hover)", border: "1px solid var(--fx-border)", borderRadius: 8, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: totalPredichos ? "pointer" : "default", color: totalPredichos ? "var(--fx-muted)" : "var(--fx-muted2)", opacity: totalPredichos ? 1 : 0.5 }}>Reset predicciones</button>
+        </span>
+      </div>
+
+      <div style={{ background: "var(--fx-card)", borderRadius: 16, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.07)", marginBottom: 22 }}>
+        <div style={{ background: "var(--fx-lila-bg)", padding: "10px 16px", borderBottom: "1px solid var(--fx-lila-border)" }}>
+          <span style={{ fontWeight: 800, fontSize: 14, color: "var(--fx-lila-text)" }}>Clasificación proyectada (hasta J{JORNADA_CORTE})</span>
+        </div>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ background: "var(--fx-lila-bg)", color: "var(--fx-muted)" }}>
+                <th style={{ padding: "8px 10px", textAlign: "left", fontWeight: 700, width: 30 }}>#</th>
+                <th style={{ padding: "8px 10px", textAlign: "left", fontWeight: 700 }}>Equipo</th>
+                <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700 }}>PJ</th>
+                <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#16a34a" }}>V</th>
+                <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#ef4444" }}>D</th>
+                <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700 }}>+/−</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tabla.map((e, i) => {
+                const pos = i + 1;
+                const dentro = pos <= TOP_COPA;
+                return (
+                  <tr key={e.id} style={{ borderTop: "1px solid var(--fx-border2)", background: dentro ? "rgba(34,197,94,0.07)" : "transparent" }}>
+                    <td style={{ padding: "8px 10px", borderLeft: "4px solid " + (dentro ? "#16a34a" : "transparent"), fontWeight: 700, color: "var(--fx-label)" }}>{pos}</td>
+                    <td style={{ padding: "8px 10px", color: "var(--fx-text)", fontWeight: 600 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                        {escudoEq(e.id) && <img src={escudoEq(e.id)} alt="" width={20} height={20} style={{ objectFit: "contain" }} loading="lazy" />}
+                        {nombreEq(e.id)}
+                      </span>
+                    </td>
+                    <td style={{ padding: "8px 6px", textAlign: "center", color: "var(--fx-muted)" }}>{e.pj}</td>
+                    <td style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#16a34a" }}>{e.pg}</td>
+                    <td style={{ padding: "8px 6px", textAlign: "center", color: "#ef4444" }}>{e.pp}</td>
+                    <td style={{ padding: "8px 6px", textAlign: "center", color: e.dif > 0 ? "#16a34a" : e.dif < 0 ? "#ef4444" : "var(--fx-muted)" }}>{e.dif > 0 ? "+" : ""}{e.dif}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div style={{ padding: "8px 14px", fontSize: 11, color: "var(--fx-muted2)", borderTop: "1px solid var(--fx-border2)" }}>
+            Verde: top {TOP_COPA} que iría a Copa de la Reina. Marcador sintético 80-70 para partidos predichos (afecta basket-average).
+          </div>
+        </div>
+      </div>
+
+      <div style={{ background: "var(--fx-card)", borderRadius: 16, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
+        <div style={{ background: "var(--fx-lila-bg)", padding: "10px 16px", borderBottom: "1px solid var(--fx-lila-border)" }}>
+          <span style={{ fontWeight: 800, fontSize: 14, color: "var(--fx-lila-text)" }}>Partidos pendientes</span>
+        </div>
+        {!pendientesPorJornada.length && <div style={{ padding: 20, textAlign: "center", color: "var(--fx-muted2)", fontSize: 13 }}>No quedan partidos pendientes hasta la jornada {JORNADA_CORTE}.</div>}
+        {pendientesPorJornada.map(([j, ps]) => (
+          <div key={j}>
+            <div style={{ padding: "8px 14px", background: "var(--fx-hover)", fontSize: 12, fontWeight: 700, color: "var(--fx-muted)", borderBottom: "1px solid var(--fx-border2)" }}>Jornada {j}</div>
+            {ps.map(p => {
+              const clave = idsEnZona.has(p.id_equipo_local) && idsEnZona.has(p.id_equipo_visitante);
+              const pred = preds[p.id];
+              const btn = (val, texto) => (
+                <button onClick={() => setPred(p.id, val)}
+                  style={{
+                    border: "1.5px solid " + (pred === val ? "#9333ea" : "var(--fx-border)"),
+                    background: pred === val ? "#9333ea" : "var(--fx-card)",
+                    color: pred === val ? "#fff" : "var(--fx-muted)",
+                    borderRadius: 8, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer", minWidth: 42
+                  }}>{texto}</button>
+              );
+              return (
+                <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderBottom: "1px solid var(--fx-border2)", background: clave ? "rgba(234,179,8,0.06)" : "transparent" }}>
+                  {clave && <span title="Partido clave: ambos equipos en zona de corte" style={{ fontSize: 14 }}>🔑</span>}
+                  <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--fx-text)", textAlign: "right" }}>{nombreEq(p.id_equipo_local)}</span>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {btn("L", "L")}
+                    {btn("V", "V")}
+                  </div>
+                  <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--fx-text)" }}>{nombreEq(p.id_equipo_visitante)}</span>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

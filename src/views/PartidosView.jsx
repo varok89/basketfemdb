@@ -2673,7 +2673,7 @@ function ClasificacionLoader({cLiga,cTemporada,partidosGlobal,...rest}){
   return <ClasificacionGrupos partidos={ps} ligaId={cLiga} temporada={cTemporada} {...rest}/>;
 }
 
-function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInicial,onBack,onGoToTeam,onOpenPartido,onVistaChange,mvps,players,onGoToPlayer,equiposNombres}){
+function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInicial,onBack,onGoToTeam,onOpenPartido,onVistaChange,mvps,players,onGoToPlayer,equiposNombres,onOpenCalcCopa}){
   const t = useT();
   const equipoMapBase=useMemo(()=>{const m={};equipos.forEach(e=>m[e.id_equipo]=e);return m;},[equipos]);
   // Nombres y escudos históricos: cada equipo se resuelve a cómo se llamaba en ESTA temporada
@@ -2750,7 +2750,15 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
   return(
     <div style={{maxWidth:"700px",margin:"0 auto",padding:"16px",fontFamily:"system-ui,sans-serif"}}>
       <button onClick={onBack} style={{background:"none",border:"none",color:"#9333ea",fontWeight:700,fontSize:"15px",cursor:"pointer",padding:"0 0 16px"}}>← Volver</button>
-      <h1 style={{fontWeight:800,fontSize:"20px",color:"var(--fx-text)",margin:"0 0 20px"}}>🏆 Clasificación</h1>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",flexWrap:"wrap",margin:"0 0 20px"}}>
+        <h1 style={{fontWeight:800,fontSize:"20px",color:"var(--fx-text)",margin:0}}>🏆 Clasificación</h1>
+        {ligaId==="L001"&&temporada==="2026-27"&&onOpenCalcCopa&&(
+          <button onClick={()=>onOpenCalcCopa()}
+            style={{background:"#fef3c7",color:"#b45309",border:"1.5px solid #fde68a",borderRadius:"10px",padding:"7px 12px",fontSize:"12px",fontWeight:700,cursor:"pointer"}}>
+            📊 Calculadora Copa
+          </button>
+        )}
+      </div>
       {(()=>{
         const tabs=modoLiga
           ?[...(multiGrupo?grupos.map((g,i)=>[`grp${i}`,g.nombre]):[["grupos",t("teams.classification")]]),...(hayPlayoffs?[["final",t("teams.playoffs")]]:[])]
