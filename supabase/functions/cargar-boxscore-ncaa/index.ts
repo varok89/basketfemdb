@@ -24,18 +24,13 @@ const Params = z.object({ id_ext: z.string().regex(/^\d+$/) }).strict();
 async function j(url) { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }
 function getStat(cats, name) { for (const c of (cats||[])) { for (const s of (c.stats||[])) { if (s.name === name) return parseFloat(s.value) || 0; } } return 0; }
 
-async function cargarHuecosJug() {
-  const all = new Set<number>();
-  for (let off = 0; off < 30; off++) {
-    const { data } = await sb.from("jugadoras").select("id_jugadora").order("id_jugadora", { ascending: true }).range(off * 1000, off * 1000 + 999);
-    if (!data?.length) break;
-    for (const r of data) { const n = parseInt(String(r.id_jugadora).slice(1), 10); if (!isNaN(n)) all.add(n); }
-    if (data.length < 1000) break;
-  }
-  const max = all.size ? Math.max(...all) : 0;
-  const huecos: number[] = [];
-  for (let i = 1; i <= max + 200; i++) { if (!all.has(i)) huecos.push(i); if (huecos.length >= 200) break; }
-  return huecos;
+async function cargarHuecosJug(): Promise<number[]> {
+  // RPC next_j_ids: max(id)+1..max+N, no reusa IDs ocupados.
+  // Ver bug "Julia Borde" (2026-11-23): paginar ordenado como string declaraba
+  // huecos IDs existentes y el trigger los reasignaba en silencio.
+  const { data, error } = await sb.rpc("next_j_ids", { n: 200 });
+  if (error || !Array.isArray(data)) return [];
+  return data as number[];
 }
 
 Deno.serve(async (req) => {

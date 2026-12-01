@@ -51,18 +51,14 @@ function normalizarNombreActa(raw: string): string {
 }
 
 async function cargarHuecosJug(): Promise<number[]> {
-  const all = new Set<number>();
-  for (let off = 0; off < 20; off++) {
-    const { data } = await sb.from("jugadoras").select("id_jugadora")
-      .order("id_jugadora", { ascending: true }).range(off * 1000, off * 1000 + 999);
-    if (!data || !data.length) break;
-    for (const r of data) { const n = parseInt(r.id_jugadora.slice(1), 10); if (!isNaN(n)) all.add(n); }
-    if (data.length < 1000) break;
-  }
-  const max = all.size ? Math.max(...all) : 0;
-  const huecos: number[] = [];
-  for (let i = 1; i <= max + 200; i++) { if (!all.has(i)) huecos.push(i); if (huecos.length >= 200) break; }
-  return huecos;
+  // RPC next_j_ids: devuelve max(id)+1..max+N sin reutilizar IDs ocupados.
+  // La versión anterior ordenaba id_jugadora como string (J1,J10,J100...)
+  // y declaraba huecos IDs que sí existían → el insert chocaba con el PK y
+  // el trigger fix_id_jugadora_colision lo reasignaba silenciosamente,
+  // dejando idJug local apuntando al ID ocupado (bug "Julia Borde").
+  const { data, error } = await sb.rpc("next_j_ids", { n: 200 });
+  if (error || !Array.isArray(data)) return [];
+  return data as number[];
 }
 
 interface GeniusPlayer {
