@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 
 // Calculadora interactiva Copa de la Reina: top 8 de L001 al final de la 1ª vuelta (jornada 15).
 // Jugados: fijos. Pendientes: botones Local/Visit (marcador sintético 80-70 para que pese basket-average).
@@ -110,10 +110,9 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
     return ids;
   }, [tabla]);
 
-  const pendientesPorJornada = useMemo(() => {
+  const partidosPorJornada = useMemo(() => {
     const mp = {};
     partidosL001.forEach(p => {
-      if (p.resultado_local != null && p.resultado_visitante != null) return;
       const j = jornadaDe(p);
       if (j == null) return;
       if (!mp[j]) mp[j] = [];
@@ -122,6 +121,15 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
     Object.values(mp).forEach(arr => arr.sort((a, b) => (a.fecha_hora || "").localeCompare(b.fecha_hora || "")));
     return Object.entries(mp).map(([j, ps]) => [parseInt(j, 10), ps]).sort((a, b) => a[0] - b[0]);
   }, [partidosL001]);
+
+  const primeraConPendientes = useMemo(() => {
+    const idx = partidosPorJornada.findIndex(([, ps]) => ps.some(p => p.resultado_local == null));
+    return idx === -1 ? 0 : idx;
+  }, [partidosPorJornada]);
+
+  const [jornadaIdx, setJornadaIdx] = useState(primeraConPendientes);
+  useEffect(() => { setJornadaIdx(primeraConPendientes); }, [primeraConPendientes]);
+  const [jornadaNum, jornadaPs] = partidosPorJornada[jornadaIdx] || [0, []];
 
   const totalJugados = partidosL001.filter(p => p.resultado_local != null && p.resultado_visitante != null).length;
   const totalPendientes = partidosL001.length - totalJugados;
@@ -143,7 +151,7 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
   const escudoEq = id => equipoMap[id]?.escudo || null;
 
   return (
-    <div style={{ maxWidth: 820, margin: "0 auto", padding: 16, fontFamily: "system-ui,sans-serif" }}>
+    <div style={{ maxWidth: 1100, margin: "0 auto", padding: 16, fontFamily: "system-ui,sans-serif" }}>
       <button onClick={onBack} style={{ background: "none", border: "none", color: "#9333ea", fontWeight: 700, fontSize: 15, cursor: "pointer", padding: "0 0 16px" }}>← Volver</button>
       <h1 style={{ fontWeight: 800, fontSize: 22, color: "var(--fx-text)", margin: "0 0 4px" }}>📊 Calculadora Copa de la Reina</h1>
       <p style={{ color: "var(--fx-muted2)", fontSize: 13, margin: "0 0 18px" }}>
@@ -162,7 +170,8 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
         </span>
       </div>
 
-      <div style={{ background: "var(--fx-card)", borderRadius: 16, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.07)", marginBottom: 22 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16, alignItems: "start" }}>
+      <div style={{ background: "var(--fx-card)", borderRadius: 16, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
         <div style={{ background: "var(--fx-lila-bg)", padding: "10px 16px", borderBottom: "1px solid var(--fx-lila-border)" }}>
           <span style={{ fontWeight: 800, fontSize: 14, color: "var(--fx-lila-text)" }}>Clasificación proyectada (hasta J{JORNADA_CORTE})</span>
         </div>
@@ -205,50 +214,56 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
       </div>
 
       <div style={{ background: "var(--fx-card)", borderRadius: 16, overflow: "hidden", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
-        <div style={{ background: "var(--fx-lila-bg)", padding: "10px 16px", borderBottom: "1px solid var(--fx-lila-border)" }}>
-          <span style={{ fontWeight: 800, fontSize: 14, color: "var(--fx-lila-text)" }}>Partidos pendientes</span>
+        <div style={{ background: "var(--fx-lila-bg)", padding: "8px 10px", borderBottom: "1px solid var(--fx-lila-border)", display: "flex", alignItems: "center", gap: 8 }}>
+          <button onClick={() => setJornadaIdx(i => Math.max(0, i - 1))} disabled={jornadaIdx === 0}
+            style={{ background: "transparent", border: "none", color: jornadaIdx === 0 ? "var(--fx-muted2)" : "var(--fx-lila-text)", fontSize: 20, fontWeight: 800, cursor: jornadaIdx === 0 ? "default" : "pointer", padding: "0 10px", opacity: jornadaIdx === 0 ? 0.3 : 1 }}>‹</button>
+          <span style={{ flex: 1, textAlign: "center", fontWeight: 800, fontSize: 14, color: "var(--fx-lila-text)" }}>Jornada {jornadaNum || "—"}</span>
+          <button onClick={() => setJornadaIdx(i => Math.min(partidosPorJornada.length - 1, i + 1))} disabled={jornadaIdx >= partidosPorJornada.length - 1}
+            style={{ background: "transparent", border: "none", color: jornadaIdx >= partidosPorJornada.length - 1 ? "var(--fx-muted2)" : "var(--fx-lila-text)", fontSize: 20, fontWeight: 800, cursor: jornadaIdx >= partidosPorJornada.length - 1 ? "default" : "pointer", padding: "0 10px", opacity: jornadaIdx >= partidosPorJornada.length - 1 ? 0.3 : 1 }}>›</button>
         </div>
-        {!pendientesPorJornada.length && <div style={{ padding: 20, textAlign: "center", color: "var(--fx-muted2)", fontSize: 13 }}>No quedan partidos pendientes hasta la jornada {JORNADA_CORTE}.</div>}
-        {pendientesPorJornada.map(([j, ps]) => (
-          <div key={j}>
-            <div style={{ padding: "8px 14px", background: "var(--fx-hover)", fontSize: 12, fontWeight: 700, color: "var(--fx-muted)", borderBottom: "1px solid var(--fx-border2)" }}>Jornada {j}</div>
-            {ps.map(p => {
-              const clave = idsEnZona.has(p.id_equipo_local) && idsEnZona.has(p.id_equipo_visitante);
-              const pred = preds[p.id];
-              const escL = escudoEq(p.id_equipo_local);
-              const escV = escudoEq(p.id_equipo_visitante);
-              const escudo = (lado, esc, idEq) => {
-                const elegido = pred === lado;
-                const otro = pred && !elegido;
-                return (
-                  <button onClick={() => setPred(p.id, lado)} title={nombreEq(idEq)}
-                    style={{
-                      background: elegido ? "#dcfce7" : "var(--fx-card)",
-                      border: "2.5px solid " + (elegido ? "#16a34a" : "var(--fx-border)"),
-                      borderRadius: 12, padding: 6, cursor: "pointer",
-                      width: 56, height: 56, display: "flex", alignItems: "center", justifyContent: "center",
-                      opacity: otro ? 0.35 : 1, transition: "all .12s"
-                    }}>
-                    {esc
-                      ? <img src={esc} alt={nombreEq(idEq)} width={40} height={40} style={{ objectFit: "contain" }} loading="lazy" />
-                      : <span style={{ fontSize: 10, fontWeight: 700, color: "var(--fx-muted)" }}>{nombreEq(idEq).slice(0, 3).toUpperCase()}</span>}
-                  </button>
-                );
-              };
-              return (
-                <div key={p.id} style={{ display: "flex", alignItems: "center", padding: "10px 14px", borderBottom: "1px solid var(--fx-border2)", background: clave ? "rgba(234,179,8,0.06)" : "transparent" }}>
-                  <span style={{ width: 22, fontSize: 16, textAlign: "center" }}>{clave ? <span title="Partido clave: ambos equipos en zona de corte">🔑</span> : null}</span>
-                  <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
-                    {escudo("L", escL, p.id_equipo_local)}
-                    <span style={{ fontSize: 11, color: "var(--fx-muted2)", fontWeight: 700 }}>vs</span>
-                    {escudo("V", escV, p.id_equipo_visitante)}
-                  </div>
-                  <span style={{ width: 22 }} />
-                </div>
-              );
-            })}
-          </div>
-        ))}
+        {!jornadaPs.length && <div style={{ padding: 20, textAlign: "center", color: "var(--fx-muted2)", fontSize: 13 }}>No hay partidos en esta jornada.</div>}
+        {jornadaPs.map(p => {
+          const clave = idsEnZona.has(p.id_equipo_local) && idsEnZona.has(p.id_equipo_visitante);
+          const pred = preds[p.id];
+          const escL = escudoEq(p.id_equipo_local);
+          const escV = escudoEq(p.id_equipo_visitante);
+          const jugado = p.resultado_local != null && p.resultado_visitante != null;
+          const ganaLocalReal = jugado && p.resultado_local > p.resultado_visitante;
+          const escudoBtn = (lado, esc, idEq) => {
+            const elegido = !jugado && pred === lado;
+            const ganaReal = jugado && ((lado === "L" && ganaLocalReal) || (lado === "V" && !ganaLocalReal));
+            const otroElegido = !jugado && pred && !elegido;
+            return (
+              <button onClick={() => !jugado && setPred(p.id, lado)} title={nombreEq(idEq)}
+                disabled={jugado}
+                style={{
+                  background: elegido ? "#dcfce7" : ganaReal ? "#f0fdf4" : "var(--fx-card)",
+                  border: "2.5px solid " + (elegido || ganaReal ? "#16a34a" : "var(--fx-border)"),
+                  borderRadius: 12, padding: 6, cursor: jugado ? "default" : "pointer",
+                  width: 56, height: 56, display: "flex", alignItems: "center", justifyContent: "center",
+                  opacity: otroElegido || (jugado && !ganaReal) ? 0.45 : 1, transition: "all .12s"
+                }}>
+                {esc
+                  ? <img src={esc} alt={nombreEq(idEq)} width={40} height={40} style={{ objectFit: "contain" }} loading="lazy" />
+                  : <span style={{ fontSize: 10, fontWeight: 700, color: "var(--fx-muted)" }}>{nombreEq(idEq).slice(0, 3).toUpperCase()}</span>}
+              </button>
+            );
+          };
+          return (
+            <div key={p.id} style={{ display: "flex", alignItems: "center", padding: "12px 14px", borderBottom: "1px solid var(--fx-border2)", background: clave && !jugado ? "rgba(234,179,8,0.06)" : "transparent" }}>
+              <span style={{ width: 22, fontSize: 16, textAlign: "center" }}>{clave && !jugado ? <span title="Partido clave: ambos equipos en zona de corte">🔑</span> : null}</span>
+              <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
+                {escudoBtn("L", escL, p.id_equipo_local)}
+                <span style={{ fontSize: jugado ? 13 : 11, color: "var(--fx-muted2)", fontWeight: 700, minWidth: 48, textAlign: "center" }}>
+                  {jugado ? `${p.resultado_local}–${p.resultado_visitante}` : "vs"}
+                </span>
+                {escudoBtn("V", escV, p.id_equipo_visitante)}
+              </div>
+              <span style={{ width: 22 }} />
+            </div>
+          );
+        })}
+      </div>
       </div>
     </div>
   );
