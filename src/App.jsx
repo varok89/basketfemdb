@@ -1909,11 +1909,11 @@ export default function App(){
   },[]);
 
   useEffect(()=>{
+    try{window.history.scrollRestoration="manual";}catch(e){}
     const onPopState=()=>{
       applyUrlState(window.location.pathname);
-      // Pop de un solo paso, igual que goBack: si el usuario sigue retrocediendo con
-      // el botón del sistema, cada popstate quita una entrada, no la pila entera de golpe.
       setNavHistory(h=>h.slice(0,-1));
+      scrollTop();
     };
     window.addEventListener("popstate",onPopState);
     return()=>window.removeEventListener("popstate",onPopState);
