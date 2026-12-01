@@ -1690,7 +1690,7 @@ export default function App(){
       const [rE,rL,rPar]=await Promise.all([
         fetchAll("equipos",{order:"id_equipo"}),
         fetchAll("ligas",{order:"id_liga"}),
-        fetchAll("partidos",{order:"fecha_hora",select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",filter:q=>q.neq("id_liga","L020").gte("fecha_hora",_hace30d)}),
+        fetchAll("partidos",{order:"id",select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",filter:q=>q.neq("id_liga","L020").gte("fecha_hora",_hace30d)}),
       ]);
       if(rE.error)throw rE.error;if(rL.error)throw rL.error;if(rPar.error)throw rPar.error;
       setEquipos(rE.data||[]);
@@ -1711,7 +1711,7 @@ export default function App(){
             fetchAll(playersFull?"jugadoras":"v_jugadoras_activas",{order:"id_jugadora",select:playersFull?"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto":"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_fallecimiento,foto"}),
             fetchAll("dos_ultimas_temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",filter:q=>q.neq("id_liga","L020")}),
             fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",filter:q=>q.eq("id_liga","L020").gte("temporada",_ncaaY)}),
-            fetchAll("partidos",{order:"fecha_hora",select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",filter:q=>q.neq("id_liga","L020").gte("temporada",_ncaaY).lt("fecha_hora",_hace30d)}),
+            fetchAll("partidos",{order:"id",select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",filter:q=>q.neq("id_liga","L020").gte("temporada",_ncaaY).lt("fecha_hora",_hace30d)}),
             fetchAll("palmares",{order:"temporada"}),
             fetchAll("coach",{order:"id_coach"}),
             fetchAll("temporadas_coach",{order:"id"}),
