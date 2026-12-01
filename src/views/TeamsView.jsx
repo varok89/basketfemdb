@@ -295,10 +295,11 @@ function CalendarioEquipo({idEquipo,temporada,equipos,ligas,equiposNombres,onGoT
   const t = useT();
   const [games,setGames]=useState(null);
   const [open,setOpen]=useState(false);
-  const [shown,setShown]=useState(5);
+  const [shownJ,setShownJ]=useState(5);
+  const [shownP,setShownP]=useState(5);
   const equipoMap=useMemo(()=>{const m={};(equipos||[]).forEach(e=>{m[e.id_equipo]=e;});return m;},[equipos]);
   useEffect(()=>{
-    let cancel=false;setGames(null);setShown(5);
+    let cancel=false;setGames(null);setShownJ(5);setShownP(5);
     (async()=>{
       let q=supabase.from("partidos").select("id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas").or(`id_equipo_local.eq.${idEquipo},id_equipo_visitante.eq.${idEquipo}`).order("fecha_hora",{ascending:true});
       if(temporada)q=q.eq("temporada",temporada);
@@ -309,6 +310,8 @@ function CalendarioEquipo({idEquipo,temporada,equipos,ligas,equiposNombres,onGoT
   },[idEquipo,temporada]);
   if(games===null||!games.length)return null;
   const now=Date.now();
+  const jugadosArr=games.filter(g=>g.resultado_local!=null&&g.resultado_visitante!=null).slice().reverse();
+  const proximosArr=games.filter(g=>!(g.resultado_local!=null&&g.resultado_visitante!=null));
   const prox=games.find(g=>g.fecha_hora&&new Date(g.fecha_hora).getTime()>=now);
   const rid=g=>g.id_equipo_local===idEquipo?g.id_equipo_visitante:g.id_equipo_local;
   const rdata=g=>resolveTeamData(rid(g),g.temporada,equiposNombres,equipoMap);
@@ -357,8 +360,16 @@ function CalendarioEquipo({idEquipo,temporada,equipos,ligas,equiposNombres,onGoT
           <span style={{fontSize:"13px",color:"var(--fx-muted2)",display:"inline-block",transform:open?"rotate(180deg)":"rotate(0deg)",transition:"transform 0.2s"}}>▼</span>
         </button>
         {open&&<div style={{marginTop:"12px"}}>
-          {games.slice(0,shown).map(fila)}
-          {shown<games.length&&<button onClick={()=>setShown(s=>s+5)} style={{marginTop:"10px",width:"100%",padding:"9px",borderRadius:"10px",border:"1px solid var(--fx-border)",background:"var(--fx-hover)",color:"var(--fx-muted)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>{t("home.ver_mas",{n:games.length-shown})}</button>}
+          {proximosArr.length>0&&<>
+            <div style={{fontSize:"11px",fontWeight:800,color:"#9333ea",textTransform:"uppercase",letterSpacing:"0.04em",margin:"4px 0 6px"}}>⏭️ Próximos ({proximosArr.length})</div>
+            {proximosArr.slice(0,shownP).map(fila)}
+            {shownP<proximosArr.length&&<button onClick={()=>setShownP(s=>s+5)} style={{marginTop:"10px",width:"100%",padding:"9px",borderRadius:"10px",border:"1px solid var(--fx-border)",background:"var(--fx-hover)",color:"var(--fx-muted)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>{t("home.ver_mas",{n:proximosArr.length-shownP})}</button>}
+          </>}
+          {jugadosArr.length>0&&<>
+            <div style={{fontSize:"11px",fontWeight:800,color:"var(--fx-muted)",textTransform:"uppercase",letterSpacing:"0.04em",margin:(proximosArr.length>0?"18px":"4px")+" 0 6px"}}>✅ Jugados ({jugadosArr.length})</div>
+            {jugadosArr.slice(0,shownJ).map(fila)}
+            {shownJ<jugadosArr.length&&<button onClick={()=>setShownJ(s=>s+5)} style={{marginTop:"10px",width:"100%",padding:"9px",borderRadius:"10px",border:"1px solid var(--fx-border)",background:"var(--fx-hover)",color:"var(--fx-muted)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>{t("home.ver_mas",{n:jugadosArr.length-shownJ})}</button>}
+          </>}
         </div>}
       </div>
     </>
