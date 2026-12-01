@@ -246,7 +246,7 @@ function CampeonesPorTemporada({pal, equipoMap, equiposNombres, effectiveYear, s
   );
 }
 
-function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,equiposNombres,onGoToTeam,onGoToPlayer,onGoToClasificacion,onOpenCalcCopa,isAdmin,onReload,openLigaId,onClearLiga,onGoToTab,navHistory,onGoBack,setLigas,regExtra,isFavFn,onToggleFav}){
+function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,equiposNombres,onGoToTeam,onGoToPlayer,onGoToClasificacion,onOpenCalcCopa,onOpenEuroCup26,isAdmin,onReload,openLigaId,onClearLiga,onGoToTab,navHistory,onGoBack,setLigas,regExtra,isFavFn,onToggleFav}){
   const t = useT();
   const [selId,setSelId]     = useState(openLigaId||null);
   useEffect(()=>{if(openLigaId){setSelId(openLigaId);onClearLiga&&onClearLiga();}},[openLigaId]);
@@ -405,6 +405,12 @@ function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,
                 <button onClick={()=>onOpenCalcCopa()}
                   style={{background:"#fef3c7",color:"#b45309",border:"1.5px solid #fde68a",borderRadius:"10px",padding:"8px 14px",fontSize:"13px",fontWeight:700,cursor:"pointer"}}>
                   📊 Calculadora
+                </button>
+              )}
+              {onOpenEuroCup26&&selId==="L005"&&effectiveYear==="2026-27"&&(
+                <button onClick={()=>onOpenEuroCup26()}
+                  style={{background:"#dcfce7",color:"#166534",border:"1.5px solid #86efac",borderRadius:"10px",padding:"8px 14px",fontSize:"13px",fontWeight:700,cursor:"pointer"}}>
+                  🎯 Clasificados PO
                 </button>
               )}
               {years.length>0&&<select value={effectiveYear||""} onChange={e=>setSelYear(e.target.value||null)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"8px 14px",fontSize:"13px",color:"var(--fx-label)",background:"var(--fx-card)",outline:"none"}}>
