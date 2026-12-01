@@ -175,33 +175,31 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
                 <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700 }}>PJ</th>
                 <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#16a34a" }}>V</th>
                 <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#ef4444" }}>D</th>
-                <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700 }}>+/−</th>
               </tr>
             </thead>
             <tbody>
               {tabla.map((e, i) => {
                 const pos = i + 1;
                 const dentro = pos <= TOP_COPA;
+                const esc = escudoEq(e.id);
                 return (
                   <tr key={e.id} style={{ borderTop: "1px solid var(--fx-border2)", background: dentro ? "rgba(34,197,94,0.07)" : "transparent" }}>
                     <td style={{ padding: "8px 10px", borderLeft: "4px solid " + (dentro ? "#16a34a" : "transparent"), fontWeight: 700, color: "var(--fx-label)" }}>{pos}</td>
-                    <td style={{ padding: "8px 10px", color: "var(--fx-text)", fontWeight: 600 }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        {escudoEq(e.id) && <img src={escudoEq(e.id)} alt="" width={20} height={20} style={{ objectFit: "contain" }} loading="lazy" />}
-                        {nombreEq(e.id)}
-                      </span>
+                    <td style={{ padding: "8px 10px" }}>
+                      {esc
+                        ? <img src={esc} alt={nombreEq(e.id)} title={nombreEq(e.id)} width={28} height={28} style={{ objectFit: "contain", verticalAlign: "middle" }} loading="lazy" />
+                        : <span style={{ color: "var(--fx-text)", fontWeight: 600 }}>{nombreEq(e.id)}</span>}
                     </td>
                     <td style={{ padding: "8px 6px", textAlign: "center", color: "var(--fx-muted)" }}>{e.pj}</td>
                     <td style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#16a34a" }}>{e.pg}</td>
                     <td style={{ padding: "8px 6px", textAlign: "center", color: "#ef4444" }}>{e.pp}</td>
-                    <td style={{ padding: "8px 6px", textAlign: "center", color: e.dif > 0 ? "#16a34a" : e.dif < 0 ? "#ef4444" : "var(--fx-muted)" }}>{e.dif > 0 ? "+" : ""}{e.dif}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
           <div style={{ padding: "8px 14px", fontSize: 11, color: "var(--fx-muted2)", borderTop: "1px solid var(--fx-border2)" }}>
-            Verde: top {TOP_COPA} que iría a Copa de la Reina. Marcador sintético 80-70 para partidos predichos (afecta basket-average).
+            Verde: top {TOP_COPA} que iría a Copa de la Reina.
           </div>
         </div>
       </div>
@@ -217,24 +215,35 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
             {ps.map(p => {
               const clave = idsEnZona.has(p.id_equipo_local) && idsEnZona.has(p.id_equipo_visitante);
               const pred = preds[p.id];
-              const btn = (val, texto) => (
-                <button onClick={() => setPred(p.id, val)}
-                  style={{
-                    border: "1.5px solid " + (pred === val ? "#9333ea" : "var(--fx-border)"),
-                    background: pred === val ? "#9333ea" : "var(--fx-card)",
-                    color: pred === val ? "#fff" : "var(--fx-muted)",
-                    borderRadius: 8, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer", minWidth: 42
-                  }}>{texto}</button>
-              );
+              const escL = escudoEq(p.id_equipo_local);
+              const escV = escudoEq(p.id_equipo_visitante);
+              const escudo = (lado, esc, idEq) => {
+                const elegido = pred === lado;
+                const otro = pred && !elegido;
+                return (
+                  <button onClick={() => setPred(p.id, lado)} title={nombreEq(idEq)}
+                    style={{
+                      background: elegido ? "#dcfce7" : "var(--fx-card)",
+                      border: "2.5px solid " + (elegido ? "#16a34a" : "var(--fx-border)"),
+                      borderRadius: 12, padding: 6, cursor: "pointer",
+                      width: 56, height: 56, display: "flex", alignItems: "center", justifyContent: "center",
+                      opacity: otro ? 0.35 : 1, transition: "all .12s"
+                    }}>
+                    {esc
+                      ? <img src={esc} alt={nombreEq(idEq)} width={40} height={40} style={{ objectFit: "contain" }} loading="lazy" />
+                      : <span style={{ fontSize: 10, fontWeight: 700, color: "var(--fx-muted)" }}>{nombreEq(idEq).slice(0, 3).toUpperCase()}</span>}
+                  </button>
+                );
+              };
               return (
-                <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderBottom: "1px solid var(--fx-border2)", background: clave ? "rgba(234,179,8,0.06)" : "transparent" }}>
-                  {clave && <span title="Partido clave: ambos equipos en zona de corte" style={{ fontSize: 14 }}>🔑</span>}
-                  <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--fx-text)", textAlign: "right" }}>{nombreEq(p.id_equipo_local)}</span>
-                  <div style={{ display: "flex", gap: 4 }}>
-                    {btn("L", "L")}
-                    {btn("V", "V")}
+                <div key={p.id} style={{ display: "flex", alignItems: "center", padding: "10px 14px", borderBottom: "1px solid var(--fx-border2)", background: clave ? "rgba(234,179,8,0.06)" : "transparent" }}>
+                  <span style={{ width: 22, fontSize: 16, textAlign: "center" }}>{clave ? <span title="Partido clave: ambos equipos en zona de corte">🔑</span> : null}</span>
+                  <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
+                    {escudo("L", escL, p.id_equipo_local)}
+                    <span style={{ fontSize: 11, color: "var(--fx-muted2)", fontWeight: 700 }}>vs</span>
+                    {escudo("V", escV, p.id_equipo_visitante)}
                   </div>
-                  <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--fx-text)" }}>{nombreEq(p.id_equipo_visitante)}</span>
+                  <span style={{ width: 22 }} />
                 </div>
               );
             })}
