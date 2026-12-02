@@ -30,6 +30,17 @@ if (window.location.hostname !== 'localhost') {
       /^safari-web-extension:\/\//i,
       /^extension:\/\//i,
     ],
+    beforeSend(event, hint) {
+      const err = hint?.originalException;
+      if (err && typeof err === 'object' && !(err instanceof Error) && err.code && err.message) {
+        // PostgREST error shape: { code, details, hint, message } — no es Error, Sentry lo agrupaba todo junto.
+        event.exception = { values: [{ type: `PostgREST ${err.code}`, value: String(err.message), stacktrace: event.exception?.values?.[0]?.stacktrace }] };
+        event.fingerprint = ['postgrest', String(err.code), String(err.message).slice(0, 80)];
+        event.tags = { ...(event.tags || {}), pgrst_code: err.code };
+        event.extra = { ...(event.extra || {}), pgrst_details: err.details, pgrst_hint: err.hint };
+      }
+      return event;
+    },
   });
 }
 
