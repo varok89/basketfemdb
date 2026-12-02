@@ -2691,7 +2691,30 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
       clasifPrevios:all.filter(g=>/^Clasificatorio\b/i.test(g.nombre)),
     };
   },[psLiga,equipoMap]);
-  const hayClasifPrev=clasifPrevios.length>0;
+  // Clasificatorio FIBA: eliminatoria a ida/vuelta (notas = "Clasificatorio · Ida" / "Clasificatorio · Vuelta").
+  // Agrupamos por pareja de equipos (no por etiqueta) para evitar duplicados.
+  const crucesClasif=useMemo(()=>{
+    const by=new Map();
+    psLiga.filter(p=>/^Clasificatorio\b/i.test(p.notas||"")).forEach(p=>{
+      const a=p.id_equipo_local,b=p.id_equipo_visitante;
+      if(!a||!b)return;
+      const [id1,id2]=a<b?[a,b]:[b,a];
+      const k=`${id1}|${id2}`;
+      const slot=by.get(k)||{id1,id2,partidos:[]};
+      slot.partidos.push(p);
+      by.set(k,slot);
+    });
+    const sc=(p,id)=>p.id_equipo_local===id?p.resultado_local:p.resultado_visitante;
+    return[...by.values()].map(c=>{
+      const [p1,p2]=c.partidos.slice().sort((a,b)=>(a.fecha_hora||"").localeCompare(b.fecha_hora||""));
+      const t1_1=p1?sc(p1,c.id1):null,t2_1=p1?sc(p1,c.id2):null;
+      const t1_2=p2?sc(p2,c.id1):null,t2_2=p2?sc(p2,c.id2):null;
+      const t1tot=(t1_1||0)+(t1_2||0),t2tot=(t2_1||0)+(t2_2||0);
+      const completo=t1_1!=null&&t2_1!=null&&t1_2!=null&&t2_2!=null;
+      return{id1:c.id1,id2:c.id2,p1,p2,t1_1,t2_1,t1_2,t2_2,t1tot,t2tot,completo,ganador:completo?(t1tot>t2tot?c.id1:c.id2):null};
+    }).sort((a,b)=>(a.p1?.fecha_hora||"").localeCompare(b.p1?.fecha_hora||""));
+  },[psLiga]);
+  const hayClasifPrev=crucesClasif.length>0;
   const liga=useMemo(()=>(ligas||[]).find(l=>l.id_liga===ligaId),[ligas,ligaId]);
   const modoLiga=liga?.tipo==="liga";
   const hayKO=useMemo(()=>!modoLiga&&psLiga.some(p=>p.notas&&!/playoff/i.test(p.notas)&&(/#\d+/.test(p.notas)||/^octavos/i.test(p.notas))),[psLiga,modoLiga]);
@@ -2775,6 +2798,37 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
         );
       })()}
       {vista==="previa"&&hayPreviaIV&&<PlayoffBracket psLiga={psLiga} equipoMap={equipoMap} soloPrevia onOpenPartido={onOpenPartido}/>}
+      {vista==="clasif"&&hayClasifPrev&&(
+        <div style={{display:"flex",flexDirection:"column",gap:"10px"}}>
+          <div style={{background:"var(--fx-amber-bg)",border:"1px solid var(--fx-amber-border)",borderRadius:10,padding:"8px 12px",fontSize:12,color:"var(--fx-amber-text)"}}>
+            Eliminatoria a ida y vuelta. Gana el equipo con mayor suma de puntos de los dos partidos.
+          </div>
+          {crucesClasif.map(c=>{
+            const eqL=equipoMap[c.id1],eqV=equipoMap[c.id2];
+            const win1=c.ganador===c.id1,win2=c.ganador===c.id2;
+            const linea=(p,a,b)=>p?(
+              <div onClick={()=>onOpenPartido&&onOpenPartido(p)} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 2px",fontSize:12,cursor:onOpenPartido?"pointer":"default",color:"var(--fx-muted)"}}>
+                <span style={{minWidth:52,fontSize:10,fontWeight:700,color:"var(--fx-muted2)",textTransform:"uppercase"}}>{/·\s*Ida/i.test(p.notas||"")?"Ida":"Vuelta"}</span>
+                <span style={{flex:1,textAlign:"right",fontWeight:a>b?700:500,color:a>b?"var(--fx-text)":"var(--fx-muted)"}}>{p.id_equipo_local===c.id1?eqL?.nombre:eqV?.nombre}</span>
+                <span style={{minWidth:60,textAlign:"center",fontWeight:700,color:"var(--fx-text)"}}>{p.resultado_local??"—"} - {p.resultado_visitante??"—"}</span>
+                <span style={{flex:1,fontWeight:b>a?700:500,color:b>a?"var(--fx-text)":"var(--fx-muted)"}}>{p.id_equipo_local===c.id1?eqV?.nombre:eqL?.nombre}</span>
+              </div>
+            ):null;
+            return(
+              <div key={c.id1+c.id2} style={{background:"var(--fx-card)",borderRadius:12,border:"1px solid var(--fx-border)",padding:"10px 14px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
+                  <div style={{flex:1,fontSize:14,fontWeight:win1?800:600,color:win1?"var(--fx-green-text)":"var(--fx-text)",textAlign:"right"}}>{eqL?.nombre||c.id1}{win1?" ✓":""}</div>
+                  <div style={{minWidth:70,textAlign:"center",fontWeight:800,fontSize:15,color:"var(--fx-lila-text)",background:"var(--fx-lila-bg)",borderRadius:8,padding:"2px 6px"}}>{c.completo?`${c.t1tot}-${c.t2tot}`:"— : —"}</div>
+                  <div style={{flex:1,fontSize:14,fontWeight:win2?800:600,color:win2?"var(--fx-green-text)":"var(--fx-text)"}}>{win2?"✓ ":""}{eqV?.nombre||c.id2}</div>
+                </div>
+                {/* Ida/Vuelta: los partidos ya vienen ordenados cronológicamente en p1,p2 */}
+                {linea(c.p1,c.p1?.id_equipo_local===c.id1?c.t1_1:c.t2_1,c.p1?.id_equipo_local===c.id1?c.t2_1:c.t1_1)}
+                {linea(c.p2,c.p2?.id_equipo_local===c.id1?c.t1_2:c.t2_2,c.p2?.id_equipo_local===c.id1?c.t2_2:c.t1_2)}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {vista==="final"&&hayBracketIV&&<PlayoffBracket psLiga={psLiga} equipoMap={equipoMap} onOpenPartido={onOpenPartido}/>}
       {vista==="final"&&hayKO&&<FaseFinal psLiga={psLiga} equipoMap={equipoMap} onOpenPartido={onOpenPartido} mvpPlayer={mvpPlayer} onGoToPlayer={onGoToPlayer}/>}
       {(vista==="cl1316"||vista==="cl912"||vista==="cl58")&&(()=>{
