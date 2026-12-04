@@ -1632,7 +1632,6 @@ export default function App(){
   // únicamente para que la UI ("← Volver a X") deje de mostrar la entrada inmediatamente,
   // sin esperar al evento asíncrono de popstate.
   const goBack=()=>{
-    setNavHistory(h=>h.slice(0,-1));
     window.history.back();
   };
 
@@ -2029,7 +2028,7 @@ export default function App(){
           </div>}
 
           {/* Logo */}
-          <button type="button" className="bfdb-logo" onClick={()=>{setTab("home");window.history.pushState({},"","/");}} aria-label={t("header.home")} title={t("header.home")} style={{display:"flex",alignItems:"center",cursor:"pointer",flex:1,justifyContent:"center",background:"transparent",border:"none",padding:0}}>
+          <button type="button" className="bfdb-logo" onClick={()=>{window.history.pushState({},"","/");applyUrlState("/");scrollTop();}} aria-label={t("header.home")} title={t("header.home")} style={{display:"flex",alignItems:"center",cursor:"pointer",flex:1,justifyContent:"center",background:"transparent",border:"none",padding:0}}>
             <img src="/icon-home.png" alt="La Basketneta" style={{height:"36px",objectFit:"contain"}} />
           </button>
 
@@ -2073,7 +2072,7 @@ export default function App(){
         {openClasiKey&&(()=>{const [cL,cT]=openClasiKey.split("|");return <div style={{position:"fixed",inset:0,background:"var(--fx-bg)",zIndex:1500,overflow:"auto"}}><ClasificacionGrupos partidos={partidos} equipos={equipos} ligas={ligas} ligaId={cL} temporada={cT||undefined} vistaInicial={null} onBack={()=>setOpenClasiKey(null)} onGoToTeam={goToTeam} onOpenPartido={goToPartido} onVistaChange={()=>{}} mvps={mvps} players={players} onGoToPlayer={goToPlayer} equiposNombres={equiposNombres} onOpenCalcCopa={()=>setOpenCalcCopa(true)}/></div>;})()}
         {openCalcCopa&&<div style={{position:"fixed",inset:0,background:"var(--fx-bg)",zIndex:1600,overflow:"auto"}}><Suspense fallback={<GridSkel n={6} cards={false}/>}><CalculadoraCopaReina partidos={partidos} equipos={equipos} onBack={()=>setOpenCalcCopa(false)}/></Suspense></div>}
         {showPerfil&&user&&<PerfilView user={user} favoritos={favoritos} onClose={()=>setShowPerfil(false)} onLogout={()=>{handleLogout();setShowPerfil(false);}}/>}
-        {showPrivacidad&&<Suspense fallback={<GridSkel n={6} cards={false}/>}><PrivacidadView onBack={()=>{setShowPrivacidad(false);window.history.back();}}/></Suspense>}
+        {showPrivacidad&&<Suspense fallback={<GridSkel n={6} cards={false}/>}><PrivacidadView onBack={()=>window.history.back()}/></Suspense>}
         {!showPrivacidad&&!showPerfil&&tab==="favoritos"&&user&&<FavoritosView players={players} equipos={equipos} ligas={ligas} partidos={partidos} favoritos={favoritos} user={user} onGoToPlayer={goToPlayer} onGoToTeam={goToTeam} onGoToLeague={goToLeague} onGoToPartido={goToPartido} isFavFn={isFav} onToggleFav={toggleFav}/>}
         {!showPrivacidad&&!showPerfil&&tab==="card-editor"&&<CardEditorView user={user}/>}
         {!showPrivacidad&&!showPerfil&&tab==="hoy"&&<Suspense fallback={<GridSkel n={6} cards={false}/>}><HoyView partidos={partidos} equipos={equipos} ligas={ligas} user={user} favoritos={favoritos} onToggleFav={toggleFav} onGoToPartido={goToPartido} onGoToTeam={goToTeam} onGoToLeague={goToLeague} onGoToClasificacion={(ligaId,temporada)=>setOpenClasiKey(`${ligaId}|${temporada||""}`)} lang={lang}/></Suspense>}
