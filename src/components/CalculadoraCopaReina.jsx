@@ -1,26 +1,28 @@
 import { useMemo, useState, useEffect } from "react";
 
 // Calculadora interactiva Copa de la Reina: top 8 de L001 al final de la 1ª vuelta (jornada 15).
-// Jugados: fijos. Pendientes: botones Local/Visit (marcador sintético 80-70 para que pese basket-average).
-// Desempates FEB: W → head-to-head W → diff particular → diff general → PF.
+// Jugados: fijos. Pendientes: botones Local/Visit + input de diferencia (default 10).
+// Desempates FEB Art.84.1 (1ª vuelta): V → dif general → cociente general → particular → ...
 const JORNADA_CORTE = 15;
 const TOP_COPA = 8;
-const SYNTH_W = 80, SYNTH_L = 70;
+const BASE_L = 70, DIF_DEFAULT = 10;
 
 const jornadaDe = p => {
   const m = /(?:^|·\s*)jornada\s+(\d+)/i.exec(p.notas || "");
   return m ? parseInt(m[1], 10) : null;
 };
 
-function aplicarPredicciones(partidos, preds) {
+function aplicarPredicciones(partidos, preds, predsDif) {
   const out = [];
   for (const p of partidos) {
     const yaJugado = p.resultado_local != null && p.resultado_visitante != null;
     if (yaJugado) { out.push(p); continue; }
     const pred = preds[p.id];
     if (!pred) continue;
-    const l = pred === "L" ? SYNTH_W : SYNTH_L;
-    const v = pred === "L" ? SYNTH_L : SYNTH_W;
+    const dif = Math.max(1, Math.min(60, predsDif[p.id] ?? DIF_DEFAULT));
+    const win = BASE_L + dif;
+    const l = pred === "L" ? win : BASE_L;
+    const v = pred === "L" ? BASE_L : win;
     out.push({ ...p, resultado_local: l, resultado_visitante: v, _simulado: true });
   }
   return out;
@@ -84,6 +86,7 @@ function calcTabla(partidos) {
 
 export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
   const [preds, setPreds] = useState({});
+  const [predsDif, setPredsDif] = useState({});
 
   const partidosL001 = useMemo(() => {
     return (partidos || []).filter(p => {
@@ -100,7 +103,7 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
     return m;
   }, [equipos]);
 
-  const partidosConPred = useMemo(() => aplicarPredicciones(partidosL001, preds), [partidosL001, preds]);
+  const partidosConPred = useMemo(() => aplicarPredicciones(partidosL001, preds, predsDif), [partidosL001, preds, predsDif]);
   const tabla = useMemo(() => calcTabla(partidosConPred), [partidosConPred]);
 
   // Zona de corte "delicada": puestos 6-10 tras la clasificación actual
@@ -140,7 +143,13 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
     if (prev[id] === val) delete n[id]; else n[id] = val;
     return n;
   });
-  const resetPreds = () => setPreds({});
+  const resetPreds = () => { setPreds({}); setPredsDif({}); };
+  const setDif = (id, val) => setPredsDif(prev => {
+    const n = { ...prev };
+    const num = parseInt(val, 10);
+    if (!Number.isFinite(num) || num <= 0) delete n[id]; else n[id] = Math.min(60, num);
+    return n;
+  });
   const todosLocales = () => {
     const n = {};
     partidosL001.forEach(p => { if (p.resultado_local == null) n[p.id] = "L"; });
@@ -184,6 +193,7 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
                 <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700 }}>PJ</th>
                 <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#16a34a" }}>V</th>
                 <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#ef4444" }}>D</th>
+                <th style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700 }} title="Diferencia general de puntos (criterio 1 de desempate en 1ª vuelta)">Dif</th>
               </tr>
             </thead>
             <tbody>
@@ -202,6 +212,7 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
                     <td style={{ padding: "8px 6px", textAlign: "center", color: "var(--fx-muted)" }}>{e.pj}</td>
                     <td style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: "#16a34a" }}>{e.pg}</td>
                     <td style={{ padding: "8px 6px", textAlign: "center", color: "#ef4444" }}>{e.pp}</td>
+                    <td style={{ padding: "8px 6px", textAlign: "center", fontWeight: 700, color: e.dif > 0 ? "#16a34a" : e.dif < 0 ? "#ef4444" : "var(--fx-muted)" }}>{e.dif > 0 ? "+" : ""}{e.dif}</td>
                   </tr>
                 );
               })}
@@ -254,9 +265,20 @@ export default function CalculadoraCopaReina({ partidos, equipos, onBack }) {
               <span style={{ width: 22, fontSize: 16, textAlign: "center" }}>{clave && !jugado ? <span title="Partido clave: ambos equipos en zona de corte">🔑</span> : null}</span>
               <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
                 {escudoBtn("L", escL, p.id_equipo_local)}
-                <span style={{ fontSize: jugado ? 13 : 11, color: "var(--fx-muted2)", fontWeight: 700, minWidth: 48, textAlign: "center" }}>
-                  {jugado ? `${p.resultado_local}–${p.resultado_visitante}` : "vs"}
-                </span>
+                {jugado ? (
+                  <span style={{ fontSize: 13, color: "var(--fx-muted2)", fontWeight: 700, minWidth: 56, textAlign: "center" }}>
+                    {p.resultado_local}–{p.resultado_visitante}
+                  </span>
+                ) : pred ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 56 }}>
+                    <span style={{ fontSize: 9, color: "var(--fx-muted2)", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.3 }}>por</span>
+                    <input type="number" min={1} max={60} value={predsDif[p.id] ?? ""} onChange={e => setDif(p.id, e.target.value)}
+                      placeholder={String(DIF_DEFAULT)}
+                      style={{ width: 44, textAlign: "center", fontSize: 13, fontWeight: 700, border: "1.5px solid var(--fx-border)", borderRadius: 6, padding: "2px 4px", background: "var(--fx-card)", color: "var(--fx-text)" }} />
+                  </div>
+                ) : (
+                  <span style={{ fontSize: 11, color: "var(--fx-muted2)", fontWeight: 700, minWidth: 56, textAlign: "center" }}>vs</span>
+                )}
                 {escudoBtn("V", escV, p.id_equipo_visitante)}
               </div>
               <span style={{ width: 22 }} />
