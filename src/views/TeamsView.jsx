@@ -669,6 +669,8 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
   // Stats por jugadora de la temporada en curso para el equipo seleccionado.
   // Se dispara solo cuando el usuario despliega la plantilla.
   const [squadStats,setSquadStats]=useState(null);
+  const [sortKey,setSortKey]=useState(null); // null = orden por defecto (activas/lesionadas/inactivas)
+  const [sortDir,setSortDir]=useState("desc");
   useEffect(()=>{
     const idEq=selected?.eq?.id_equipo; const temp=effectiveYear;
     if(!idEq||!temp||!showPlantilla){setSquadStats(null);return;}
@@ -815,37 +817,117 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
             </div>}
           </div>
           {showPlantilla&&(squad.length===0?<div style={{textAlign:"center",padding:"30px",color:"var(--fx-muted2)"}}>{t("teams.no_players_season")}</div>
-            :<div style={{display:"flex",flexDirection:"column",gap:"8px"}}>
-              {squad.map(({player,season},i)=>{
-                const inactiva=season.activa===false;
-                const lesionada=season.motivo_baja==="lesionada";
-                const badge=lesionada?{icon:"✚",bg:"#fee2e2",fg:"#dc2626",title:"Lesionada"}:(inactiva?{icon:"✕",bg:"#fee2e2",fg:"#dc2626",title:"Ya no está en el equipo"}:null);
-                return(
-                <div key={i} onClick={()=>onGoToPlayer(player.id_jugadora,{tab:"equipos",id:selId,label:eq?.nombre})}
-                  style={{display:"flex",alignItems:"center",gap:"12px",padding:"12px 14px",background:"var(--fx-hover)",borderRadius:"12px",border:"1.5px solid var(--fx-border)",cursor:"pointer",transition:"all 0.15s",opacity:inactiva?(lesionada?0.75:0.55):1,filter:inactiva&&!lesionada?"grayscale(0.6)":"none"}}
-                  onMouseEnter={e=>{e.currentTarget.style.borderColor="#c084fc";e.currentTarget.style.background="var(--fx-amber-bg)";}}
-                  onMouseLeave={e=>{e.currentTarget.style.borderColor="var(--fx-border)";e.currentTarget.style.background="var(--fx-hover)";}}>
-                  <Avatar photo={player.foto} name={player.nombre} size={44} fontSize={16} fallecida={!!player.fecha_fallecimiento}/>
-                  <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontWeight:700,fontSize:"14px",color:"#9333ea",display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"}}>{player.nombre}{badge&&<span title={badge.title} style={{background:badge.bg,color:badge.fg,fontSize:"13px",fontWeight:900,width:"20px",height:"20px",display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",lineHeight:1}}>{badge.icon}</span>}</div>
-                    <div style={{fontSize:"12px",color:"var(--fx-muted)",marginTop:"2px",display:"flex",alignItems:"center",gap:"3px"}}>{player.nacionalidad&&<FlagImg country={player.nacionalidad}/>}{player.nacionalidad2&&<FlagImg country={player.nacionalidad2}/>}{player.altura_cm&&<span>{player.nacionalidad||player.nacionalidad2?" · ":""}{player.altura_cm} cm</span>}</div>
-                    {(()=>{const s=squadStats?.[player.id_jugadora];if(!s||s.pj<1)return null;const f=(n,d=1)=>n==null?"-":n.toFixed(d);return(
-                      <div style={{fontSize:"11px",color:"var(--fx-muted2)",marginTop:"3px",lineHeight:1.4}}>
-                        <strong style={{color:"var(--fx-text)"}}>{f(s.ppg)}</strong> PPG · <strong style={{color:"var(--fx-text)"}}>{f(s.rpg)}</strong> RPG · <strong style={{color:"var(--fx-text)"}}>{f(s.apg)}</strong> APG · {f(s.mpg,0)}' · {s.pctTC!=null?`${f(s.pctTC,0)}% TC`:"-"} · {s.pctT3!=null?`${f(s.pctT3,0)}% T3`:"-"} <span style={{opacity:0.6}}>({s.pj} PJ)</span>
-                      </div>
-                    );})()}
-                  </div>
-                  <div className="bfdb-player-card-right" style={{display:"flex",flexDirection:"column",gap:"3px",alignItems:"flex-end",flexShrink:0}}><div className="bfdb-player-badges" style={{display:"flex",gap:"3px",flexWrap:"wrap",justifyContent:"flex-end"}}>{player.posicion&&<span style={posStyle(player.posicion)}>{player.posicion}</span>}{player.posicion2&&<span style={posStyle(player.posicion2)}>{player.posicion2}</span>}</div>{esEquipoEuropeo(eq.pais)&&STATUS_BADGE[playerStatus(player.nacionalidad,player.nacionalidad2)]}</div>
-                  {isAdmin&&<div style={{display:"flex",gap:"4px"}} onClick={e=>e.stopPropagation()}>
-                    {!inactiva&&<>
-                      <button onClick={()=>setMotivo(season,"lesionada")} title="Marcar lesionada (vuelve sola al jugar)" style={{background:"var(--fx-card)",border:"1.5px solid #fde68a",borderRadius:"8px",padding:"4px 7px",fontSize:"12px",cursor:"pointer"}}>🏥</button>
-                      <button onClick={()=>setMotivo(season,"manual")} title="Ya no está (todas las competiciones)" style={{background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"8px",padding:"4px 8px",fontSize:"11px",fontWeight:700,cursor:"pointer",color:"#dc2626"}}>✕</button>
-                    </>}
-                    {inactiva&&<button onClick={()=>setMotivo(season,null)} title="Reactivar" style={{background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"8px",padding:"4px 8px",fontSize:"11px",fontWeight:700,cursor:"pointer",color:"#16a34a"}}>↩</button>}
-                  </div>}
+            :(()=>{
+              const cols=[
+                {k:"nombre",   label:"Jugadora",  num:false, w:220, align:"left"},
+                {k:"pos",      label:"POS",       num:false, w:70,  align:"center"},
+                {k:"pj",       label:"PJ",        num:true,  w:50,  align:"right"},
+                {k:"mpg",      label:"MIN",       num:true,  w:55,  align:"right"},
+                {k:"ppg",      label:"PPG",       num:true,  w:60,  align:"right"},
+                {k:"rpg",      label:"RPG",       num:true,  w:60,  align:"right"},
+                {k:"apg",      label:"APG",       num:true,  w:60,  align:"right"},
+                {k:"pctTC",    label:"%TC",       num:true,  w:60,  align:"right"},
+                {k:"pctT3",    label:"%T3",       num:true,  w:60,  align:"right"},
+              ];
+              const getV=({player,season},k)=>{
+                if(k==="nombre")return (player.nombre||"").toLowerCase();
+                if(k==="pos")return player.posicion||"";
+                const s=squadStats?.[player.id_jugadora];
+                return s?s[k]:null;
+              };
+              const rows=(()=>{
+                if(!sortKey)return squad;
+                const col=cols.find(c=>c.k===sortKey);
+                const dirMul=sortDir==="asc"?1:-1;
+                return [...squad].sort((a,b)=>{
+                  const va=getV(a,sortKey),vb=getV(b,sortKey);
+                  if(va==null&&vb==null)return 0;
+                  if(va==null)return 1;
+                  if(vb==null)return -1;
+                  if(col?.num)return (va-vb)*dirMul;
+                  return String(va).localeCompare(String(vb),"es")*dirMul;
+                });
+              })();
+              const toggleSort=k=>{
+                if(sortKey===k){
+                  if(sortDir==="desc")setSortDir("asc");
+                  else{setSortKey(null);setSortDir("desc");}
+                }else{
+                  setSortKey(k);
+                  setSortDir(cols.find(c=>c.k===k)?.num?"desc":"asc");
+                }
+              };
+              const fmt=(n,d=1)=>n==null?"—":n.toFixed(d);
+              return(
+                <div style={{overflowX:"auto",margin:"0 -8px"}}>
+                  <table style={{borderCollapse:"separate",borderSpacing:0,width:"100%",minWidth:720,fontSize:"13px"}}>
+                    <thead>
+                      <tr style={{background:"var(--fx-hover)"}}>
+                        {cols.map(c=>{
+                          const active=sortKey===c.k;
+                          return(
+                            <th key={c.k} onClick={()=>toggleSort(c.k)}
+                              style={{textAlign:c.align,padding:"10px 8px",fontWeight:700,fontSize:"12px",color:active?"#9333ea":"var(--fx-muted2)",cursor:"pointer",userSelect:"none",borderBottom:"1.5px solid var(--fx-border)",whiteSpace:"nowrap",minWidth:c.w,position:c.k==="nombre"?"sticky":undefined,left:c.k==="nombre"?0:undefined,background:c.k==="nombre"?"var(--fx-hover)":undefined,zIndex:c.k==="nombre"?1:undefined}}>
+                              {c.label}{active&&<span style={{marginLeft:3}}>{sortDir==="asc"?"▲":"▼"}</span>}
+                            </th>
+                          );
+                        })}
+                        {isAdmin&&<th style={{borderBottom:"1.5px solid var(--fx-border)"}}></th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map(({player,season},i)=>{
+                        const inactiva=season.activa===false;
+                        const lesionada=season.motivo_baja==="lesionada";
+                        const badge=lesionada?{icon:"✚",bg:"#fee2e2",fg:"#dc2626",title:"Lesionada"}:(inactiva?{icon:"✕",bg:"#fee2e2",fg:"#dc2626",title:"Ya no está en el equipo"}:null);
+                        const s=squadStats?.[player.id_jugadora];
+                        const op=inactiva?(lesionada?0.75:0.55):1;
+                        const fil=inactiva&&!lesionada?"grayscale(0.6)":"none";
+                        const td={padding:"10px 8px",borderBottom:"1px solid var(--fx-border)",verticalAlign:"middle"};
+                        return(
+                          <tr key={i} onClick={()=>onGoToPlayer(player.id_jugadora,{tab:"equipos",id:selId,label:eq?.nombre})}
+                            style={{cursor:"pointer",opacity:op,filter:fil,transition:"background 0.15s"}}
+                            onMouseEnter={e=>{e.currentTarget.style.background="var(--fx-amber-bg)";}}
+                            onMouseLeave={e=>{e.currentTarget.style.background="transparent";}}>
+                            <td style={{...td,position:"sticky",left:0,background:"inherit",minWidth:220}}>
+                              <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+                                <Avatar photo={player.foto} name={player.nombre} size={36} fontSize={13} fallecida={!!player.fecha_fallecimiento}/>
+                                <div style={{minWidth:0,flex:1}}>
+                                  <div style={{fontWeight:700,fontSize:"13px",color:"#9333ea",display:"flex",alignItems:"center",gap:"5px",flexWrap:"wrap"}}>{player.nombre}{badge&&<span title={badge.title} style={{background:badge.bg,color:badge.fg,fontSize:"11px",fontWeight:900,width:"16px",height:"16px",display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",lineHeight:1}}>{badge.icon}</span>}</div>
+                                  <div style={{fontSize:"11px",color:"var(--fx-muted)",marginTop:"1px",display:"flex",alignItems:"center",gap:"3px"}}>{player.nacionalidad&&<FlagImg country={player.nacionalidad}/>}{player.nacionalidad2&&<FlagImg country={player.nacionalidad2}/>}{player.altura_cm&&<span>{player.nacionalidad||player.nacionalidad2?" · ":""}{player.altura_cm} cm</span>}{esEquipoEuropeo(eq.pais)&&<span style={{marginLeft:3}}>{STATUS_BADGE[playerStatus(player.nacionalidad,player.nacionalidad2)]}</span>}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{...td,textAlign:"center"}}>
+                              <div style={{display:"flex",gap:"3px",justifyContent:"center",flexWrap:"wrap"}}>
+                                {player.posicion&&<span style={posStyle(player.posicion)}>{player.posicion}</span>}
+                                {player.posicion2&&<span style={posStyle(player.posicion2)}>{player.posicion2}</span>}
+                              </div>
+                            </td>
+                            <td style={{...td,textAlign:"right",color:"var(--fx-muted2)"}}>{s?s.pj:"—"}</td>
+                            <td style={{...td,textAlign:"right"}}>{s?fmt(s.mpg,0):"—"}</td>
+                            <td style={{...td,textAlign:"right",fontWeight:700}}>{s?fmt(s.ppg):"—"}</td>
+                            <td style={{...td,textAlign:"right"}}>{s?fmt(s.rpg):"—"}</td>
+                            <td style={{...td,textAlign:"right"}}>{s?fmt(s.apg):"—"}</td>
+                            <td style={{...td,textAlign:"right"}}>{s&&s.pctTC!=null?`${fmt(s.pctTC,0)}%`:"—"}</td>
+                            <td style={{...td,textAlign:"right"}}>{s&&s.pctT3!=null?`${fmt(s.pctT3,0)}%`:"—"}</td>
+                            {isAdmin&&<td style={{...td,textAlign:"right"}} onClick={e=>e.stopPropagation()}>
+                              <div style={{display:"flex",gap:"4px",justifyContent:"flex-end"}}>
+                                {!inactiva&&<>
+                                  <button onClick={()=>setMotivo(season,"lesionada")} title="Marcar lesionada (vuelve sola al jugar)" style={{background:"var(--fx-card)",border:"1.5px solid #fde68a",borderRadius:"8px",padding:"4px 7px",fontSize:"12px",cursor:"pointer"}}>🏥</button>
+                                  <button onClick={()=>setMotivo(season,"manual")} title="Ya no está (todas las competiciones)" style={{background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"8px",padding:"4px 8px",fontSize:"11px",fontWeight:700,cursor:"pointer",color:"#dc2626"}}>✕</button>
+                                </>}
+                                {inactiva&&<button onClick={()=>setMotivo(season,null)} title="Reactivar" style={{background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"8px",padding:"4px 8px",fontSize:"11px",fontWeight:700,cursor:"pointer",color:"#16a34a"}}>↩</button>}
+                              </div>
+                            </td>}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              );})}
-            </div>)}
+              );
+            })())}
         </div>
 
         {isAdmin&&delItem?.type==="palmares"&&<ConfirmDel msg="¿Eliminar este título?" onCancel={()=>setDelItem(null)} onConfirm={()=>delPalmares(delItem.id)}/>}
