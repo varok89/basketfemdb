@@ -51,34 +51,25 @@ function calcTabla(partidos) {
     jugadoEntre[k] = (jugadoEntre[k] || 0) + 1;
   });
   const arr = Object.values(stats);
+  // Art.84.1 FEB (1ª vuelta): V → dif general → cociente general → particular (V, dif) → PF.
   arr.sort((a, b) => {
     if (b.pg !== a.pg) return b.pg - a.pg;
-    const tied = arr.filter(x => x.pg === a.pg).map(x => x.id);
-    let rr = tied.length >= 2;
-    for (let i = 0; i < tied.length && rr; i++) {
-      for (let j = i + 1; j < tied.length; j++) {
-        const k = [tied[i], tied[j]].sort().join("|");
-        if (!jugadoEntre[k]) { rr = false; break; }
-      }
-    }
-    if (rr) {
-      const h = {};
-      tied.forEach(id => { h[id] = { pg: 0, pf: 0, pc: 0 }; });
-      partidos.forEach(p => {
-        if (p.resultado_local == null || p.resultado_visitante == null) return;
-        if (!tied.includes(p.id_equipo_local) || !tied.includes(p.id_equipo_visitante)) return;
-        const sl = p.resultado_local, sv = p.resultado_visitante;
-        h[p.id_equipo_local].pf += sl; h[p.id_equipo_local].pc += sv;
-        h[p.id_equipo_visitante].pf += sv; h[p.id_equipo_visitante].pc += sl;
-        if (sl > sv) h[p.id_equipo_local].pg++; else h[p.id_equipo_visitante].pg++;
-      });
-      const hA = h[a.id] || { pg: 0, pf: 0, pc: 0 };
-      const hB = h[b.id] || { pg: 0, pf: 0, pc: 0 };
-      if (hB.pg !== hA.pg) return hB.pg - hA.pg;
-      const dA = hA.pf - hA.pc, dB = hB.pf - hB.pc;
-      if (dB !== dA) return dB - dA;
-    }
     if (b.dif !== a.dif) return b.dif - a.dif;
+    const cocA = a.pc > 0 ? a.pf / a.pc : a.pf, cocB = b.pc > 0 ? b.pf / b.pc : b.pf;
+    if (cocB !== cocA) return cocB - cocA;
+    // Particular solo como criterio 3º: V en los partidos entre empatados, luego dif.
+    const h = { [a.id]: { pg: 0, pf: 0, pc: 0 }, [b.id]: { pg: 0, pf: 0, pc: 0 } };
+    partidos.forEach(p => {
+      if (p.resultado_local == null || p.resultado_visitante == null) return;
+      if (!(p.id_equipo_local in h) || !(p.id_equipo_visitante in h)) return;
+      const sl = p.resultado_local, sv = p.resultado_visitante;
+      h[p.id_equipo_local].pf += sl; h[p.id_equipo_local].pc += sv;
+      h[p.id_equipo_visitante].pf += sv; h[p.id_equipo_visitante].pc += sl;
+      if (sl > sv) h[p.id_equipo_local].pg++; else h[p.id_equipo_visitante].pg++;
+    });
+    if (h[b.id].pg !== h[a.id].pg) return h[b.id].pg - h[a.id].pg;
+    const dA = h[a.id].pf - h[a.id].pc, dB = h[b.id].pf - h[b.id].pc;
+    if (dB !== dA) return dB - dA;
     return b.pf - a.pf;
   });
   return arr;
