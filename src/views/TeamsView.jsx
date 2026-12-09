@@ -666,6 +666,41 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
      })()
     :[];
 
+  // Stats por jugadora de la temporada en curso para el equipo seleccionado.
+  // Se dispara solo cuando el usuario despliega la plantilla.
+  const [squadStats,setSquadStats]=useState(null);
+  useEffect(()=>{
+    const idEq=selected?.eq?.id_equipo; const temp=effectiveYear;
+    if(!idEq||!temp||!showPlantilla){setSquadStats(null);return;}
+    let cancel=false;
+    (async()=>{
+      const {data}=await supabase.from("partido_boxscore")
+        .select("id_jugadora,minutos,puntos,reb_totales,asistencias,tc_anotados,tc_intentados,t3_anotados,t3_intentados,partidos!inner(temporada,id_liga)")
+        .eq("id_equipo",idEq)
+        .eq("partidos.temporada",temp)
+        .neq("partidos.id_liga","L107");
+      if(cancel||!data)return;
+      const mmToMin=s=>{if(!s)return 0;const p=String(s).split(":");return p.length===2?(parseInt(p[0])||0)+(parseInt(p[1])||0)/60:(parseFloat(s)||0);};
+      const by={};
+      for(const b of data){
+        const k=b.id_jugadora;if(!k)continue;
+        if(!by[k])by[k]={pj:0,pts:0,reb:0,ast:0,mins:0,tca:0,tci:0,t3a:0,t3i:0};
+        const r=by[k];
+        r.pj++;r.pts+=b.puntos||0;r.reb+=b.reb_totales||0;r.ast+=b.asistencias||0;
+        r.mins+=mmToMin(b.minutos);
+        r.tca+=b.tc_anotados||0;r.tci+=b.tc_intentados||0;
+        r.t3a+=b.t3_anotados||0;r.t3i+=b.t3_intentados||0;
+      }
+      const fin={};
+      for(const[k,r] of Object.entries(by)){
+        fin[k]={pj:r.pj,ppg:r.pts/r.pj,rpg:r.reb/r.pj,apg:r.ast/r.pj,mpg:r.mins/r.pj,
+          pctTC:r.tci>0?100*r.tca/r.tci:null,pctT3:r.t3i>0?100*r.t3a/r.t3i:null};
+      }
+      if(!cancel)setSquadStats(fin);
+    })();
+    return()=>{cancel=true;};
+  },[selected?.eq?.id_equipo,effectiveYear,showPlantilla]);
+
   if(selected){
     const {eq}=selected;
     return(
@@ -794,6 +829,11 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontWeight:700,fontSize:"14px",color:"#9333ea",display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"}}>{player.nombre}{badge&&<span title={badge.title} style={{background:badge.bg,color:badge.fg,fontSize:"13px",fontWeight:900,width:"20px",height:"20px",display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:"50%",lineHeight:1}}>{badge.icon}</span>}</div>
                     <div style={{fontSize:"12px",color:"var(--fx-muted)",marginTop:"2px",display:"flex",alignItems:"center",gap:"3px"}}>{player.nacionalidad&&<FlagImg country={player.nacionalidad}/>}{player.nacionalidad2&&<FlagImg country={player.nacionalidad2}/>}{player.altura_cm&&<span>{player.nacionalidad||player.nacionalidad2?" · ":""}{player.altura_cm} cm</span>}</div>
+                    {(()=>{const s=squadStats?.[player.id_jugadora];if(!s||s.pj<1)return null;const f=(n,d=1)=>n==null?"-":n.toFixed(d);return(
+                      <div style={{fontSize:"11px",color:"var(--fx-muted2)",marginTop:"3px",lineHeight:1.4}}>
+                        <strong style={{color:"var(--fx-text)"}}>{f(s.ppg)}</strong> PPG · <strong style={{color:"var(--fx-text)"}}>{f(s.rpg)}</strong> RPG · <strong style={{color:"var(--fx-text)"}}>{f(s.apg)}</strong> APG · {f(s.mpg,0)}' · {s.pctTC!=null?`${f(s.pctTC,0)}% TC`:"-"} · {s.pctT3!=null?`${f(s.pctT3,0)}% T3`:"-"} <span style={{opacity:0.6}}>({s.pj} PJ)</span>
+                      </div>
+                    );})()}
                   </div>
                   <div className="bfdb-player-card-right" style={{display:"flex",flexDirection:"column",gap:"3px",alignItems:"flex-end",flexShrink:0}}><div className="bfdb-player-badges" style={{display:"flex",gap:"3px",flexWrap:"wrap",justifyContent:"flex-end"}}>{player.posicion&&<span style={posStyle(player.posicion)}>{player.posicion}</span>}{player.posicion2&&<span style={posStyle(player.posicion2)}>{player.posicion2}</span>}</div>{esEquipoEuropeo(eq.pais)&&STATUS_BADGE[playerStatus(player.nacionalidad,player.nacionalidad2)]}</div>
                   {isAdmin&&<div style={{display:"flex",gap:"4px"}} onClick={e=>e.stopPropagation()}>
