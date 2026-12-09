@@ -2717,7 +2717,7 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
   const hayClasifPrev=crucesClasif.length>0;
   const liga=useMemo(()=>(ligas||[]).find(l=>l.id_liga===ligaId),[ligas,ligaId]);
   const modoLiga=liga?.tipo==="liga";
-  const hayKO=useMemo(()=>!modoLiga&&psLiga.some(p=>p.notas&&!/playoff/i.test(p.notas)&&(/#\d+/.test(p.notas)||/^octavos/i.test(p.notas))),[psLiga,modoLiga]);
+  const hayKO=useMemo(()=>psLiga.some(p=>p.notas&&!/playoff/i.test(p.notas)&&(/#\d+/.test(p.notas)||/^octavos/i.test(p.notas))),[psLiga]);
   const hayBracketIV=useMemo(()=>!modoLiga&&psLiga.some(p=>/playoff/i.test(p.notas||"")&&!/previa/i.test(p.notas||"")),[psLiga,modoLiga]);
   const hayPreviaIV=useMemo(()=>!modoLiga&&psLiga.some(p=>/playoff/i.test(p.notas||"")&&/previa/i.test(p.notas||"")),[psLiga,modoLiga]);
   const hayPlayoffs=useMemo(()=>modoLiga&&psLiga.some(p=>/playoff|final campeones/i.test(p.notas||"")),[psLiga,modoLiga]);
@@ -2784,7 +2784,7 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
       </div>
       {(()=>{
         const tabs=modoLiga
-          ?[...(multiGrupo?grupos.map((g,i)=>[`grp${i}`,g.nombre]):[["grupos",t("teams.classification")]]),...(hayPlayoffs?[["final",t("teams.playoffs")]]:[])]
+          ?[...(multiGrupo?grupos.map((g,i)=>[`grp${i}`,g.nombre]):[["grupos",t("teams.classification")]]),...(hayPlayoffs?[["final",t("teams.playoffs")]]:hayKO?[["final","Bracket"]]:[])]
           :[...(hayPreviaIV?[["previa","Fase previa"]]:[]),...(hayClasifPrev?[["clasif","Clasificatorio"]]:[]),...(grupos.length?[["grupos","Group Phase"]]:[]),...(hayCL1316?[["cl1316","Class. 13-16"]]:[]),...(hayCL912?[["cl912","Class. 9-12"]]:[]),...(hayCL58?[["cl58","Class. 5-8"]]:[]),...((hayKO||hayBracketIV)?[["final","Bracket"]]:[]),...(hayStanding?[["standing","🏅 Standing"]]:[])];
         if(tabs.length<=1)return null;
         return(
