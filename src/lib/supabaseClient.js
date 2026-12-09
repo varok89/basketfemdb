@@ -14,16 +14,21 @@ export async function callFn(name, body) {
 
 export async function fetchAll(table, opts = {}) {
   const { order = "id", ascending = true, select = "*", filter = null } = opts;
-  let all = [], from = 0;
-  const PAGE = 1000;
-  while (true) {
-    let q = supabase.from(table).select(select).order(order, { ascending }).range(from, from + PAGE - 1);
+  const PAGE = 5000;
+  const build = (from, withCount) => {
+    let q = supabase.from(table).select(select, withCount ? { count: "exact" } : undefined)
+      .order(order, { ascending }).range(from, from + PAGE - 1);
     if (filter) q = filter(q);
-    const { data, error } = await q;
-    if (error) throw error;
-    all = all.concat(data || []);
-    if (!data || data.length < PAGE) break;
-    from += PAGE;
-  }
-  return { data: all };
+    return q;
+  };
+  const first = await build(0, true);
+  if (first.error) throw first.error;
+  const firstData = first.data || [];
+  const total = typeof first.count === "number" ? first.count : firstData.length;
+  if (total <= PAGE) return { data: firstData };
+  const promesas = [];
+  for (let from = PAGE; from < total; from += PAGE) promesas.push(build(from, false));
+  const rest = await Promise.all(promesas);
+  for (const r of rest) if (r.error) throw r.error;
+  return { data: firstData.concat(...rest.map(r => r.data || [])) };
 }
