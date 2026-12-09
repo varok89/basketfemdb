@@ -867,7 +867,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                           const active=sortKey===c.k;
                           return(
                             <th key={c.k} onClick={()=>toggleSort(c.k)}
-                              style={{textAlign:c.align,padding:"10px 8px",fontWeight:700,fontSize:"12px",color:active?"#9333ea":"var(--fx-muted2)",cursor:"pointer",userSelect:"none",borderBottom:"1.5px solid var(--fx-border)",whiteSpace:"nowrap",minWidth:c.w,position:c.k==="nombre"?"sticky":undefined,left:c.k==="nombre"?0:undefined,background:c.k==="nombre"?"var(--fx-hover)":undefined,zIndex:c.k==="nombre"?1:undefined}}>
+                              style={{textAlign:c.align,padding:"10px 8px",fontWeight:700,fontSize:"12px",color:active?"#9333ea":"var(--fx-muted2)",cursor:"pointer",userSelect:"none",borderBottom:"1.5px solid var(--fx-border)",whiteSpace:"nowrap",minWidth:c.w}}>
                               {c.label}{active&&<span style={{marginLeft:3}}>{sortDir==="asc"?"▲":"▼"}</span>}
                             </th>
                           );
@@ -889,7 +889,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                             style={{cursor:"pointer",opacity:op,filter:fil,transition:"background 0.15s"}}
                             onMouseEnter={e=>{e.currentTarget.style.background="var(--fx-amber-bg)";}}
                             onMouseLeave={e=>{e.currentTarget.style.background="transparent";}}>
-                            <td style={{...td,position:"sticky",left:0,background:"inherit",minWidth:220}}>
+                            <td style={{...td,minWidth:220}}>
                               <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
                                 <Avatar photo={player.foto} name={player.nombre} size={36} fontSize={13} fallecida={!!player.fecha_fallecimiento}/>
                                 <div style={{minWidth:0,flex:1}}>
