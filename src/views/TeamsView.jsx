@@ -688,10 +688,12 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
       const by={};
       for(const b of data){
         const k=b.id_jugadora;if(!k)continue;
+        const m=mmToMin(b.minutos);
+        if(m<=0)continue; // DNP: no cuenta como PJ
         if(!by[k])by[k]={pj:0,pts:0,reb:0,ast:0,mins:0,tca:0,tci:0,t3a:0,t3i:0};
         const r=by[k];
         r.pj++;r.pts+=b.puntos||0;r.reb+=b.reb_totales||0;r.ast+=b.asistencias||0;
-        r.mins+=mmToMin(b.minutos);
+        r.mins+=m;
         r.tca+=b.tc_anotados||0;r.tci+=b.tc_intentados||0;
         r.t3a+=b.t3_anotados||0;r.t3i+=b.t3_intentados||0;
       }
