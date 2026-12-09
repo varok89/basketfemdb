@@ -1646,6 +1646,7 @@ export default function App(){
     if(forzar){try{navigator.serviceWorker?.controller?.postMessage({type:"BUST_API_CACHE"});}catch(e){}}
     const CK="basketfemdb:cache:v12";
     const TTL_MS=7*24*60*60*1000;
+    let cachedV=null;
 
     // === PASO 0: Hidratar cache local SINCRÓNICAMENTE (primera pintura) ===
     let hidratado=false;
@@ -1654,6 +1655,7 @@ export default function App(){
         const raw=localStorage.getItem(CK);
         if(raw){
           const c=JSON.parse(raw);
+          cachedV=typeof c.v==="number"?c.v:null;
           const edad=Date.now()-(c.cachedAt||0);
           if(edad<=TTL_MS && Array.isArray(c.equipos) && c.equipos.length){
             setEquipos(c.equipos);
@@ -1678,9 +1680,16 @@ export default function App(){
     if(!hidratado) setLoading(isFirstLoad);
     setError(null);
 
-    // cache_version del servidor en paralelo (no bloquea pintura).
+    // cache_version del servidor: comparamos con el cache local para invalidar el SW
+    // ANTES de la Fase 1. Si difiere → BUST para que fetchAll vaya a red limpia.
     const serverVerPromise=supabase.from("app_meta").select("value").eq("key","cache_version").maybeSingle()
       .then(r=>{const v=parseInt(r.data?.value,10);return Number.isFinite(v)?v:null;}).catch(()=>null);
+    if(!forzar){
+      const sv=await serverVerPromise;
+      if(sv!=null && cachedV!=null && sv!==cachedV){
+        try{navigator.serviceWorker?.controller?.postMessage({type:"BUST_API_CACHE"});}catch(e){}
+      }
+    }
 
     try{
       // === FASE 1: critical para Home (sin jugadoras ni temporadas) ===
