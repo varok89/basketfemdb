@@ -676,11 +676,13 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
     if(!idEq||!temp||!showPlantilla){setSquadStats(null);return;}
     let cancel=false;
     (async()=>{
-      const {data}=await supabase.from("partido_boxscore")
+      let q=supabase.from("partido_boxscore")
         .select("id_jugadora,minutos,puntos,reb_totales,asistencias,tc_anotados,tc_intentados,t3_anotados,t3_intentados,partidos!inner(temporada,id_liga)")
         .eq("id_equipo",idEq)
         .eq("partidos.temporada",temp)
-        .neq("partidos.id_liga","L107");
+        .not("partidos.id_liga","in","(L106,L107)"); // excluir amistosos de clubes y selecciones
+      if(effectiveLiga) q=q.eq("partidos.id_liga",effectiveLiga);
+      const {data}=await q;
       if(cancel||!data)return;
       const mmToMin=s=>{if(!s)return 0;const p=String(s).split(":");return p.length===2?(parseInt(p[0])||0)+(parseInt(p[1])||0)/60:(parseFloat(s)||0);};
       const by={};
@@ -701,7 +703,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
       if(!cancel)setSquadStats(fin);
     })();
     return()=>{cancel=true;};
-  },[selected?.eq?.id_equipo,effectiveYear,showPlantilla]);
+  },[selected?.eq?.id_equipo,effectiveYear,effectiveLiga,showPlantilla]);
 
   if(selected){
     const {eq}=selected;
