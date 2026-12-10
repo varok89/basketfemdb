@@ -13,8 +13,8 @@ export async function callFn(name, body) {
 }
 
 export async function fetchAll(table, opts = {}) {
-  const { order = "id", ascending = true, select = "*", filter = null } = opts;
-  const PAGE = 5000;
+  const { order = "id", ascending = true, select = "*", filter = null, pageSize = 5000 } = opts;
+  const PAGE = pageSize;
   const build = (from, withCount) => {
     let q = supabase.from(table).select(select, withCount ? { count: "exact" } : undefined)
       .order(order, { ascending }).range(from, from + PAGE - 1);
