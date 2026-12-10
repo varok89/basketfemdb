@@ -283,7 +283,7 @@ function EquipoDropdown({allEquiposOpts,filterEquipos,setFilterEquipos}){
                 onMouseEnter={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
                 <input type="checkbox" checked={checked} onChange={()=>setFilterEquipos(prev=>{const s=new Set(prev);checked?s.delete(e.id_equipo):s.add(e.id_equipo);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
-                {e.escudo?<img src={e.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>}
+                {e.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>}
                 <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.nombre}</span>
               </label>
             );
@@ -957,7 +957,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
             const e=equipoMap[id];
             return(
               <span key={id} style={{background:"var(--fx-lila-bg)",border:"1.5px solid var(--fx-lila-border)",color:"#9333ea",fontSize:"11px",fontWeight:700,padding:"2px 8px",borderRadius:"20px",display:"inline-flex",alignItems:"center",gap:"4px"}}>
-                {e?.escudo?<img src={e.escudo} alt="" style={{width:"14px",height:"14px",objectFit:"contain"}}/>:null}
+                {e?.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"14px",height:"14px",objectFit:"contain"}}/>:null}
                 {e?.nombre||id}
                 <span onClick={()=>setFilterEquipos(prev=>{const s=new Set(prev);s.delete(id);return s;})} style={{cursor:"pointer",opacity:0.7,marginLeft:"2px"}}>✕</span>
               </span>

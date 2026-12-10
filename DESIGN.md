@@ -71,6 +71,20 @@ Hover de card eleva con `--fx-shadow-hover` (siempre tinte morado — es parte d
 
 Font-family hereda del sistema (sin webfont custom en MVP — veloz y neutro).
 
+### Tokens (en `:root` de `app.css`)
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--fx-font-xs` | 12px | labels caps, badges, timestamps, pie legal |
+| `--fx-font-sm` | 13px | metadata, secundario |
+| `--fx-font-md` | 14px | body |
+| `--fx-font-lg` | 16px | body destacado, botones, títulos card |
+| `--fx-font-xl` | 18px | números grandes, subtítulos |
+| `--fx-font-2xl` | 20px | títulos vista (mobile) |
+| `--fx-font-3xl` | 24px | títulos vista (desktop) |
+
+Mínimo absoluto: **12px**. Nunca bajar. Referencia por elemento:
+
 | Elemento | Mobile | Desktop | Peso |
 |---|---|---|---|
 | Título vista | 20px | 24px | 700 |
@@ -79,7 +93,9 @@ Font-family hereda del sistema (sin webfont custom en MVP — veloz y neutro).
 | Metadata | 12px | 13px | 500 |
 | Badge/chip | 12px | 12px | 600 |
 
-Mobile breakpoint único: **640px** (ver reglas `@media (max-width: 640px)` en `app.css`). Diseñar siempre pensando en mobile primero — es donde se consume el 70% de @labasketneta.
+**Pendiente de migración**: la mayoría del JSX actual usa `fontSize:"NNpx"` inline. Al tocar una vista, sustituir por `var(--fx-font-*)`. Landing ya migrado como piloto (2026-12-10).
+
+Breakpoints: `@640px` (mobile) y `@641-1023px` (tablet, suaviza el salto). Diseñar pensando en mobile primero — 70% del tráfico público entra desde X/IG.
 
 ---
 
@@ -127,7 +143,9 @@ Patrón unificado para logros. Usa `useId()` para SVG defs (evita colisiones al 
 - `focus-visible` global ya aplicado en `app.css`: outline 2px morado marca con offset 2px. **No sobrescribir sin outline alternativo visible.**
 - Contraste mínimo WCAG AA en texto sobre superficie.
 - Tocables mínimos 44x44px en mobile.
-- `aria-label` en botones solo-icono (ej. 🏀, ×, 🔗).
+- `aria-label` **obligatorio** en botones solo-icono (× de modales, toggles, chevrons, SVGs sin texto adyacente). Si el icono es SVG, además `aria-hidden="true"` dentro del SVG para que no se duplique con el label del botón.
+- `alt` obligatorio en todas las `<img>` con significado. `alt=""` solo si son puramente decorativas.
+- `loading="lazy" decoding="async"` en toda `<img>` que no sea crítica para el primer paint (logos del header suelen ser excepción). Patrón repetido 70+ veces en el proyecto — al añadir una nueva seguir el mismo.
 - `sr-only` para texto de solo-lectores (clase ya definida en `app.css`).
 
 ---

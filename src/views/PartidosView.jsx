@@ -680,12 +680,12 @@ function EstadisticasPartido({local,visit,tLocal,tVisit}){
       {/* Cabecera equipos */}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"8px",padding:"0 4px"}}>
         <div style={{display:"flex",alignItems:"center",gap:"6px"}}>
-          {local?.escudo&&<img src={local.escudo} alt="" style={{width:22,height:22,objectFit:"contain"}}/>}
+          {local?.escudo&&<img loading="lazy" decoding="async" src={local.escudo} alt="" style={{width:22,height:22,objectFit:"contain"}}/>}
           <span style={{fontWeight:700,fontSize:"12px",color:CL}}>{local?.nombre||""}</span>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:"6px"}}>
           <span style={{fontWeight:700,fontSize:"12px",color:CV}}>{visit?.nombre||""}</span>
-          {visit?.escudo&&<img src={visit.escudo} alt="" style={{width:22,height:22,objectFit:"contain"}}/>}
+          {visit?.escudo&&<img loading="lazy" decoding="async" src={visit.escudo} alt="" style={{width:22,height:22,objectFit:"contain"}}/>}
         </div>
       </div>
       <FilaTiros label="Tiros libres" aL={tLocal.tl_a} iL={tLocal.tl_i} aV={tVisit.tl_a} iV={tVisit.tl_i}/>

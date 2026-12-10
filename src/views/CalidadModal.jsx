@@ -333,12 +333,6 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
     if(!confirm("Cargar carreras completas de "+todas.length+" jugadoras? (puede tardar varios minutos)"))return;
     setCarrBusy("liga_cargar");
     var log=[];
-    // Pre-check: partidos de la liga+temp seleccionada
-    var partidosTemp=[];
-    if(skipCargadas){
-      var {data:ptmp}=await supabase.from("partidos").select("id").eq("id_liga",carrLiga).eq("temporada",carrTemp).limit(500);
-      partidosTemp=(ptmp||[]).map(x=>x.id);
-    }
     var UMBRAL=carrLiga==="L006"?40:20; // WNBA regular ~44, NCAA ~28
     // Lote: pausa cada LOTE jugadoras para que el disco Supabase respire.
     // Cada cargar-carrera-espn-jugadora genera ~28 partidos y 28 rows boxscore =
@@ -347,9 +341,9 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
     for(var i=0;i<todas.length;i++){
       var p=todas[i];
       setLigaProgress({done:i,total:todas.length,paso:"Cargando "+p.nombre});
-      // Pre-check skip
-      if(skipCargadas&&partidosTemp.length){
-        var {count}=await supabase.from("partido_boxscore").select("id",{count:"exact",head:true}).eq("id_jugadora",p.id_jugadora).in("id_partido",partidosTemp);
+      // Pre-check skip: join partidos!inner (URL corta, no limita a 500 ids)
+      if(skipCargadas){
+        var {count}=await supabase.from("partido_boxscore").select("id,partidos!inner(id)",{count:"exact",head:true}).eq("id_jugadora",p.id_jugadora).eq("partidos.id_liga",carrLiga).eq("partidos.temporada",carrTemp);
         if(count>=UMBRAL){
           log.push({jugadora:p.nombre,estado:"⏭ ya cargada ("+count+" box)"});
           setCarrLog([].concat(log));
@@ -3521,7 +3515,7 @@ function FusionarJugadorasTab({huerfanas,setHuerfanas,players,equipos,ligas,huer
             const lgN=ligaMap[h.idLiga]?.nombre||h.idLiga||"?";
             return(
             <div key={h.id_jugadora} style={{display:"flex",alignItems:"center",gap:"10px",padding:"8px 10px",background:"var(--fx-hover)",borderRadius:"10px",border:"1px solid var(--fx-border)"}}>
-              {h.foto?<img src={h.foto} alt="" style={{width:"34px",height:"34px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"34px",height:"34px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
+              {h.foto?<img loading="lazy" decoding="async" src={h.foto} alt="" style={{width:"34px",height:"34px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"34px",height:"34px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontWeight:700,fontSize:"13px",color:"var(--fx-text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{h.nombre}</div>
                 <div style={{fontSize:"10px",color:"var(--fx-muted2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{eqN} · {lgN} · {h.ultFecha?.slice(0,10)||""}</div>
@@ -3544,7 +3538,7 @@ function FusionarJugadorasTab({huerfanas,setHuerfanas,players,equipos,ligas,huer
                     const completa=c.altura_cm||c.posicion;
                     return(
                     <button key={c.id_jugadora} onClick={()=>fusionar(c)} disabled={busy} style={{display:"flex",alignItems:"center",gap:"8px",width:"100%",textAlign:"left",background:"transparent",border:"none",padding:"6px 8px",cursor:"pointer",borderRadius:"4px"}} onMouseEnter={e=>e.currentTarget.style.background="var(--fx-hover)"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                      {c.foto?<img src={c.foto} alt="" style={{width:"26px",height:"26px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"26px",height:"26px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
+                      {c.foto?<img loading="lazy" decoding="async" src={c.foto} alt="" style={{width:"26px",height:"26px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"26px",height:"26px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
                       <div style={{flex:1,minWidth:0,fontSize:"12px",color:"var(--fx-text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                         {completa&&<span title="Ficha completa" style={{marginRight:"4px"}}>✅</span>}
                         {c.nombre} <span style={{color:"var(--fx-muted2)",fontSize:"10px"}}>({c.id_jugadora})</span>
@@ -3562,7 +3556,7 @@ function FusionarJugadorasTab({huerfanas,setHuerfanas,players,equipos,ligas,huer
               candidatas.length===0?<div style={{padding:"8px",fontSize:"11px",color:"var(--fx-muted2)"}}>Sin resultados</div>:
                 candidatas.map(c=>(
                   <button key={c.id_jugadora} onClick={()=>fusionar(c)} disabled={busy} style={{display:"flex",alignItems:"center",gap:"8px",width:"100%",textAlign:"left",background:"transparent",border:"none",padding:"6px 8px",cursor:"pointer",borderRadius:"6px"}} onMouseEnter={e=>e.currentTarget.style.background="var(--fx-hover)"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                    {c.foto?<img src={c.foto} alt="" style={{width:"26px",height:"26px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"26px",height:"26px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
+                    {c.foto?<img loading="lazy" decoding="async" src={c.foto} alt="" style={{width:"26px",height:"26px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"26px",height:"26px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
                     <div style={{flex:1,minWidth:0,fontSize:"12px",color:"var(--fx-text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.nombre} <span style={{color:"var(--fx-muted2)",fontSize:"10px"}}>({c.id_jugadora})</span></div>
                   </button>
                 ))

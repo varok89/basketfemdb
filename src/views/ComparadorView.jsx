@@ -236,7 +236,7 @@ function SlotCard({modo, slot, idx, onOpen, onClear}){
     <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"14px 12px",boxShadow:"0 1px 6px rgba(0,0,0,0.06)",position:"relative",textAlign:"center",minHeight:"140px",minWidth:0,borderTop:`4px solid ${COLORS[idx]}`}}>
       <button onClick={onClear} title={t("comp.remove")} style={{position:"absolute",top:6,right:8,background:"transparent",border:"none",fontSize:"18px",cursor:"pointer",color:"var(--fx-muted2)"}}>×</button>
       {foto
-        ? <img className={isSel?"bfdb-flag-bg":undefined} src={foto} alt="" style={modo==="equipos"
+        ? <img loading="lazy" decoding="async" className={isSel?"bfdb-flag-bg":undefined} src={foto} alt="" style={modo==="equipos"
             ? {width:64,height:64,borderRadius:"10px",objectFit:"contain",border:`2px solid ${COLORS[idx]}`,background:"var(--fx-hover)"}
             : {width:64,height:64,borderRadius:"50%",objectFit:"cover",border:`2px solid ${COLORS[idx]}`}}/>
         : <div style={{width:64,height:64,borderRadius:modo==="equipos"?"10px":"50%",background:"var(--fx-hover)",margin:"0 auto"}}/>}

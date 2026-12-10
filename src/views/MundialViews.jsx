@@ -729,7 +729,7 @@ function HistoricoRanking({torneo,user,equipos,onAbrirPerfil}){
   return(
     <div style={{background:"var(--fx-card)",borderRadius:"12px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
       <div style={{padding:"12px 14px",background:"var(--fx-lila-bg)",fontSize:"12px",color:"#6b21a8",borderBottom:"1px solid #e9d5ff",borderRadius:"12px 12px 0 0",display:"flex",alignItems:"center",gap:"10px"}}>
-        {torneo.logo_url&&<img src={torneo.logo_url} alt="" style={{height:"28px",width:"auto",objectFit:"contain"}}/>}
+        {torneo.logo_url&&<img loading="lazy" decoding="async" src={torneo.logo_url} alt="" style={{height:"28px",width:"auto",objectFit:"contain"}}/>}
         <div>
           <div style={{fontWeight:800}}>{torneo.nombre}</div>
           <div style={{fontSize:"11px",opacity:0.8}}>{t("quiniela.hist.final_ranking")}</div>
@@ -848,7 +848,7 @@ export default function QuinielaView({user,equipos,onAbrirPerfil,isAdmin}){
                   onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(147,51,234,0.15)";e.currentTarget.style.borderColor="#c084fc";}}
                   onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 4px rgba(0,0,0,0.05)";e.currentTarget.style.borderColor="var(--fx-border)";}}>
                   <div style={{width:"100%",height:"90px",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                    {tor.logo_url&&<img src={tor.logo_url} alt="" style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/>}
+                    {tor.logo_url&&<img loading="lazy" decoding="async" src={tor.logo_url} alt="" style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/>}
                   </div>
                   <div style={{textAlign:"center"}}>
                     <div style={{fontSize:"14px",fontWeight:800,color:"var(--fx-text)"}}>{ligaInfo[tor.id_liga]||tor.nombre}</div>

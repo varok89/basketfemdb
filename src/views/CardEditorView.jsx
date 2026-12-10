@@ -198,7 +198,7 @@ export function CardEditorView({user}){
       <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-start",overflow:"auto"}}>
         {previewUrl ? (
           <div style={{maxWidth:"min(700px, 100%)",width:"100%"}}>
-            <img src={previewUrl} alt="preview" style={{width:"100%",height:"auto",display:"block",borderRadius:"12px",boxShadow:"0 4px 20px rgba(0,0,0,0.3)"}}/>
+            <img loading="lazy" decoding="async" src={previewUrl} alt="preview" style={{width:"100%",height:"auto",display:"block",borderRadius:"12px",boxShadow:"0 4px 20px rgba(0,0,0,0.3)"}}/>
             <div style={{marginTop:"8px",fontSize:"11px",color:"var(--fx-muted2)",textAlign:"center"}}>Preview automática — refresca al instante. <b>Guardar</b> solo persiste la config para que todas las cards generadas desde /api/card la usen por defecto.</div>
           </div>
         ) : (

@@ -294,7 +294,7 @@ function VerPrediccionesEndesaModal({target, temporada, jornadaInicial, jornadas
                     {idGan ? (
                       <div style={{display:"inline-flex",flexDirection:"column",alignItems:"flex-start",gap:"2px",padding:"5px 10px",borderRadius:"8px",background:"var(--fx-lila-bg)",border:"1px solid var(--fx-lila-border)"}}>
                         <span style={{display:"inline-flex",alignItems:"center",gap:"6px",fontSize:"12px",fontWeight:800,color:"var(--fx-lila-text)"}}>
-                          {escGan ? <img src={escGan} alt="" style={{width:18,height:18,objectFit:"contain"}}/> : null}
+                          {escGan ? <img loading="lazy" decoding="async" src={escGan} alt="" style={{width:18,height:18,objectFit:"contain"}}/> : null}
                           <span>{nomGan}</span>
                         </span>
                         <span style={{fontSize:"11px",fontWeight:700,color:"var(--fx-muted)"}}>+{r.pred_diferencia}</span>
