@@ -33,11 +33,12 @@ module.exports = async (req, res) => {
     return out;
   }
 
-  let jugadoras = [], equipos = [];
+  let jugadoras = [], equipos = [], ligas = [];
   try {
-    [jugadoras, equipos] = await Promise.all([
+    [jugadoras, equipos, ligas] = await Promise.all([
       fetchAll("jugadoras", "id_jugadora"),
       fetchAll("equipos", "id_equipo"),
+      fetchAll("ligas", "id_liga"),
     ]);
   } catch (e) {
     res.status(500).send(`Error consultando Supabase: ${e.message}`);
@@ -45,10 +46,13 @@ module.exports = async (req, res) => {
   }
 
   const today = new Date().toISOString().slice(0, 10);
+  const tabs = ["jugadoras", "equipos", "ligas", "coaches", "ranking_fiba", "partidos", "comparar", "quiniela", "privacidad"];
 
   const urls = [
     { loc: `${SITE}/`, priority: "1.0", changefreq: "daily" },
-    ...equipos.map(id => ({ loc: `${SITE}/equipos/${encodeURIComponent(id)}`, priority: "0.7", changefreq: "weekly" })),
+    ...tabs.map(t => ({ loc: `${SITE}/${t}`, priority: "0.7", changefreq: "weekly" })),
+    ...ligas.map(id => ({ loc: `${SITE}/ligas/${encodeURIComponent(id)}`, priority: "0.6", changefreq: "weekly" })),
+    ...equipos.map(id => ({ loc: `${SITE}/equipos/${encodeURIComponent(id)}`, priority: "0.6", changefreq: "weekly" })),
     ...jugadoras.map(id => ({ loc: `${SITE}/jugadoras/${encodeURIComponent(id)}`, priority: "0.6", changefreq: "weekly" })),
   ];
 

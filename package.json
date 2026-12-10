@@ -16,7 +16,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-sitemap.mjs && node scripts/build-with-sentry.mjs",
+    "build": "node scripts/build-with-sentry.mjs",
     "preview": "vite preview"
   },
   "browserslist": {
