@@ -61,7 +61,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   .bfdb-cards-grid { grid-template-columns: 1fr !important; }
   .bfdb-player-badges { flex-direction: row !important; flex-wrap: wrap; gap: 3px !important; max-width: 120px; }
   .bfdb-player-card-right { flex-shrink: 0; max-width: 140px; }
-  .bfdb-player-badges span { font-size: 10px !important; padding: 2px 5px !important; }
+  .bfdb-player-badges span { font-size: 12px !important; padding: 2px 5px !important; }
   .bfdb-filter-row { gap: 6px !important; }
   .bfdb-filter-row select, .bfdb-filter-row input { flex: 1 1 calc(50% - 3px) !important; min-width: 0 !important; font-size: 12px !important; padding: 8px 8px !important; }
   .bfdb-container { padding: 10px !important; }
@@ -109,3 +109,13 @@ html[data-bfdb-tema="dark"] body { background: #0f172a; }
    fondo blanco sutil para que no se pierdan. */
 html[data-bfdb-tema="dark"] .bfdb-app-root img:not([src*="flagcdn"]):not([src*="flagpedia"]):not([src*="flagsapi"]):not([src*="icon-home"]):not(.bfdb-flag-bg) { background:#fff !important; }
 html[data-bfdb-tema="dark"] .bfdb-app-root .bfdb-logo img { background: transparent !important; }
+
+/* ── A11y: respetar prefers-reduced-motion (WCAG 2.3.3) ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

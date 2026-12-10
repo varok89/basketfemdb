@@ -77,7 +77,7 @@ Font-family hereda del sistema (sin webfont custom en MVP — veloz y neutro).
 | Título card | 16px | 18px | 600 |
 | Body | 14px | 15px | 400 |
 | Metadata | 12px | 13px | 500 |
-| Badge/chip | 10px | 12px | 600 |
+| Badge/chip | 12px | 12px | 600 |
 
 Mobile breakpoint único: **640px** (ver reglas `@media (max-width: 640px)` en `app.css`). Diseñar siempre pensando en mobile primero — es donde se consume el 70% de @labasketneta.
 
@@ -143,6 +143,8 @@ Cuatro keyframes existen y son todo lo que debe haber. No sumar nuevos salvo nec
 
 Transiciones estándar: `transition: all 0.15s ease` (hover de card, chip, botón). Nada más lento salvo que haya una razón concreta.
 
+**`prefers-reduced-motion`**: `app.css` tiene un `@media (prefers-reduced-motion: reduce)` global que reduce todas las `animation-duration` y `transition-duration` a 0.01ms. No sobrescribirlo con `!important` en inline. Si una animación debe quedarse (ej. feedback crítico), replantear primero — rara vez compensa.
+
 ---
 
 ## 9. Reglas para agentes de IA
@@ -168,6 +170,9 @@ Lista viva — ir tachando conforme se resuelva. Detalle en `Vault/conocimiento/
 - [ ] `TeamsView` / `PlayersView` / `PartidosView` siguen en App.jsx → extraer.
 - [ ] Hex hardcoded en varios sitios → migrar a tokens.
 - [ ] `LOTE_POR_TIPO` en CalidadModal → mapa en vez de switch.
+- [ ] ~40 emojis como iconos de UI en `App.jsx`, `CalidadModal.jsx`, `lib/utils.jsx` → SVG. (Landing ya migrado 2026-12-10.)
+- [ ] Breakpoint único @640px → añadir @768px para tablet (Sprint 2 auditoría UI/UX).
+- [ ] Tokens tipográficos `--fx-font-xs/sm/md/lg/xl` (Sprint 3 auditoría UI/UX).
 
 ---
 
