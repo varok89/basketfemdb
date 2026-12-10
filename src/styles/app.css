@@ -110,6 +110,62 @@ html[data-bfdb-tema="dark"] body { background: #0f172a; }
 html[data-bfdb-tema="dark"] .bfdb-app-root img:not([src*="flagcdn"]):not([src*="flagpedia"]):not([src*="flagsapi"]):not([src*="icon-home"]):not(.bfdb-flag-bg) { background:#fff !important; }
 html[data-bfdb-tema="dark"] .bfdb-app-root .bfdb-logo img { background: transparent !important; }
 
+/* ── Tablet breakpoint (641-1023px) ── */
+/* Suaviza el salto desktop→mobile. Ajustes mínimos: grid 2 columnas, padding intermedio. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .bfdb-container { padding: 16px !important; }
+  .bfdb-cards-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .bfdb-stats-grid { grid-template-columns: repeat(4, 1fr) !important; }
+}
+
+/* ── Landing (pre-auth, siempre dark) ── */
+/* Identidad propia antes de que el user elija tema. Hex permitidos aquí sólo
+   dentro del bloque .lb-landing__*; no exportarlos a JSX. */
+.lb-landing {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, sans-serif;
+  padding: 20px;
+}
+.lb-landing__inner { max-width: 560px; width: 100%; text-align: center; }
+.lb-landing__logo { margin-bottom: 28px; }
+.lb-landing__logo img { height: 120px; object-fit: contain; }
+.lb-landing__tagline { font-size: 14px; color: var(--fx-muted2); margin-bottom: 36px; font-weight: 500; }
+.lb-landing__card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.lb-landing__card--legal { margin-bottom: 24px; text-align: left; }
+.lb-landing__card-title {
+  font-weight: 700; font-size: 12px; color: var(--fx-muted2);
+  margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.lb-landing__card--legal .lb-landing__card-title { margin-bottom: 8px; }
+.lb-landing__stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.lb-landing__stat { text-align: center; padding: 8px 4px; }
+.lb-landing__stat-icon { color: var(--fx-brand2); display: flex; justify-content: center; margin-bottom: 2px; }
+.lb-landing__stat-value { font-size: 18px; font-weight: 800; color: #f1f5f9; }
+.lb-landing__stat-label { font-size: 12px; color: var(--fx-muted); }
+.lb-landing__legal-body { font-size: 12px; color: var(--fx-muted); line-height: 1.6; margin: 0; }
+.lb-landing__mail { color: #9333ea; font-weight: 600; }
+.lb-landing__enter {
+  background: #9333ea; color: #fff; border: none; border-radius: 14px;
+  padding: 14px 40px; font-size: 15px; font-weight: 800;
+  cursor: pointer; width: 100%; letter-spacing: 0.3px;
+  transition: background 0.15s ease;
+}
+.lb-landing__enter:hover,
+.lb-landing__enter:focus-visible { background: #7c3aed; }
+.lb-landing__enter:active { background: #6d28d9; }
+.lb-landing__accept { font-size: 12px; color: var(--fx-label); margin-top: 12px; }
+@media (min-width: 641px) { .lb-landing__stats-grid { grid-template-columns: repeat(4, 1fr); } }
+
 /* ── A11y: respetar prefers-reduced-motion (WCAG 2.3.3) ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
