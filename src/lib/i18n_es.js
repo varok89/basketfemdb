@@ -252,6 +252,7 @@ export const STRINGS_ES = {
   "players.stat.per": "PER",
   "players.stat.val": "VAL",
   "players.stat.tc": "TC",
+  "players.stat.t2": "T2",
   "players.stat.t3": "T3",
   "players.stat.tl": "TL",
   "players.no_stats": "Aún no hay estadísticas de partido para esta jugadora.",

@@ -344,7 +344,8 @@ function StatsJugadora({idJugadora,equipos,ligas,equiposNombres,onOpenPartido}){
     const avg=k=>pj?(sum(k)/pj):0;
     const pctT=(a,i)=>{const I=sum(i);return I?Math.round(sum(a)/I*1000)/10:null;};
     const cards=[[t("players.stat.pj"),pj],[t("players.stat.min"),avg("minutos").toFixed(1)],[t("players.stat.pts"),avg("puntos").toFixed(1)],[t("players.stat.reb"),avg("reb_totales").toFixed(1)],[t("players.stat.ast"),avg("asistencias").toFixed(1)],[t("players.stat.rob"),avg("robos").toFixed(1)],[t("players.stat.val"),avg("valoracion").toFixed(1)]];
-    const pcts=[[t("players.stat.tc"),pctT("tc_anotados","tc_intentados")],[t("players.stat.t3"),pctT("t3_anotados","t3_intentados")],[t("players.stat.tl"),pctT("tl_anotados","tl_intentados")]];
+    const pctT2=()=>{const I=sum("tc_intentados")-sum("t3_intentados");return I>0?Math.round((sum("tc_anotados")-sum("t3_anotados"))/I*1000)/10:null;};
+    const pcts=[[t("players.stat.tc"),pctT("tc_anotados","tc_intentados")],[t("players.stat.t2"),pctT2()],[t("players.stat.t3"),pctT("t3_anotados","t3_intentados")],[t("players.stat.tl"),pctT("tl_anotados","tl_intentados")]];
     const e=tData(idEq,temp);
     return(
       <div key={idEq} style={{display:"flex",flexDirection:"column",gap:"12px",borderLeft:varios?"3px solid #ddd6fe":"none",paddingLeft:varios?"12px":"0"}}>
@@ -361,7 +362,7 @@ function StatsJugadora({idJugadora,equipos,ligas,equiposNombres,onOpenPartido}){
         <div style={{background:"var(--fx-card)",borderRadius:"18px",padding:"14px",boxShadow:"0 1px 6px rgba(0,0,0,0.07)",overflowX:"auto"}}>
           <div style={{fontSize:"12px",fontWeight:700,color:"#9333ea",marginBottom:"10px"}}>{t("players.game_by_game")}</div>
           <table style={{borderCollapse:"collapse",width:"100%",minWidth:"580px"}}>
-            <thead><tr>{[t("players.col.fecha"),"",t("players.col.rival"),t("players.col.res"),t("players.stat.min"),t("players.stat.pts"),t("players.stat.tc"),t("players.stat.t3"),t("players.stat.tl"),t("players.stat.reb"),t("players.stat.ast"),t("players.stat.val")].map((h,i)=><th key={i} style={th}>{h}</th>)}</tr></thead>
+            <thead><tr>{[t("players.col.fecha"),"",t("players.col.rival"),t("players.col.res"),t("players.stat.min"),t("players.stat.pts"),t("players.stat.tc"),t("players.stat.t2"),t("players.stat.t3"),t("players.stat.tl"),t("players.stat.reb"),t("players.stat.ast"),t("players.stat.val")].map((h,i)=><th key={i} style={th}>{h}</th>)}</tr></thead>
             <tbody>
               {[...part].sort((a,b)=>(b.fecha_hora||"").localeCompare(a.fecha_hora||"")).map((x,i)=>{
                 const local=x.id_equipo===x.id_equipo_local;
@@ -377,6 +378,7 @@ function StatsJugadora({idJugadora,equipos,ligas,equiposNombres,onOpenPartido}){
                   <td style={td}>{x.minutos}</td>
                   <td style={{...td,fontWeight:700}}>{x.puntos}</td>
                   <td style={td}>{x.tc_anotados}/{x.tc_intentados}</td>
+                  <td style={td}>{N(x.tc_anotados)-N(x.t3_anotados)}/{N(x.tc_intentados)-N(x.t3_intentados)}</td>
                   <td style={td}>{x.t3_anotados}/{x.t3_intentados}</td>
                   <td style={td}>{x.tl_anotados}/{x.tl_intentados}</td>
                   <td style={td}>{x.reb_totales}</td>

@@ -252,6 +252,7 @@ export const STRINGS_EN = {
   "players.stat.per": "TO",
   "players.stat.val": "PIR",
   "players.stat.tc": "FG",
+  "players.stat.t2": "2P",
   "players.stat.t3": "3P",
   "players.stat.tl": "FT",
   "players.no_stats": "No game stats for this player yet.",
