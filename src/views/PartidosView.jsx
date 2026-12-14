@@ -1433,7 +1433,7 @@ function calcTablaGrupo(ps){
     ps.forEach(p=>{
       initEq(p.id_equipo_local); initEq(p.id_equipo_visitante);
       if(p.resultado_local==null||p.resultado_visitante==null)return; // sin jugar: solo registra equipos
-      if(getPartidoEstado(p)==="en_juego")return; // marcador en vivo: aún no cuenta
+      // Partidos en juego cuentan con el marcador del momento para la clasificación live.
       const sl=p.resultado_local,sv=p.resultado_visitante;
       stats[p.id_equipo_local].pj++;   stats[p.id_equipo_visitante].pj++;
       stats[p.id_equipo_local].pf+=sl; stats[p.id_equipo_local].pc+=sv;
@@ -1459,7 +1459,6 @@ function calcTablaGrupo(ps){
     const jugadoEntre={};
     ps.forEach(p=>{
       if(p.resultado_local==null||p.resultado_visitante==null)return;
-      if(getPartidoEstado(p)==="en_juego")return;
       const k=[p.id_equipo_local,p.id_equipo_visitante].sort().join("|");
       jugadoEntre[k]=(jugadoEntre[k]||0)+1;
     });
@@ -1478,7 +1477,6 @@ function calcTablaGrupo(ps){
         tied.forEach(id=>{hthStats[id]={pts:0,pf:0,pc:0};});
         ps.forEach(p=>{
           if(p.resultado_local==null||p.resultado_visitante==null)return;
-          if(getPartidoEstado(p)==="en_juego")return;
           if(!tied.includes(p.id_equipo_local)||!tied.includes(p.id_equipo_visitante))return;
           const sl=p.resultado_local,sv=p.resultado_visitante;
           hthStats[p.id_equipo_local].pf+=sl; hthStats[p.id_equipo_local].pc+=sv;
@@ -2648,21 +2646,25 @@ function NCAAClasificacion({psLiga,equipoMap,temporada,onGoToTeam,onBack}){
 function ClasificacionLoader({cLiga,cTemporada,partidosGlobal,...rest}){
   const [ps,setPs]=useState(()=>(partidosGlobal||[]).filter(p=>p.id_liga===cLiga&&(p.temporada||"")===(cTemporada||"")));
   const [loading,setLoading]=useState(true);
+  const hasLiveRef=useRef(false);
   useEffect(()=>{
     let alive=true;
-    (async()=>{
-      setLoading(true);
+    const fetchOnce=async()=>{
       try{
         const {data}=await fetchAll("partidos",{
           order:"fecha_hora",
           select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",
           filter:q=>q.eq("id_liga",cLiga).eq("temporada",cTemporada||""),
         });
-        if(alive)setPs(data||[]);
+        if(alive){setPs(data||[]);hasLiveRef.current=(data||[]).some(p=>p.es_live);}
       }catch(e){console.warn("Clasificación fetch falló:",e?.message||e);}
       finally{if(alive)setLoading(false);}
-    })();
-    return()=>{alive=false;};
+    };
+    setLoading(true);
+    fetchOnce();
+    // Auto-refresh cada 45s si hay algún partido en vivo en la liga/temporada
+    const timer=setInterval(()=>{if(hasLiveRef.current)fetchOnce();},45000);
+    return()=>{alive=false;clearInterval(timer);};
   },[cLiga,cTemporada]);
   if(loading&&!ps.length)return(
     <div style={{maxWidth:"700px",margin:"0 auto",padding:"16px"}}>
