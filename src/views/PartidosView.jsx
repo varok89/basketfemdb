@@ -1448,13 +1448,12 @@ function calcTablaGrupo(ps){
     });
     Object.values(stats).forEach(e=>{e.dif=e.pf-e.pc;});
 
-    // Ordenar con desempate FEB/FIBA:
-    //   1) puntos
-    //   2) head-to-head SOLO si todos los empatados ya se han enfrentado al menos
-    //      una vez entre sí (round-robin completo). Si no, salta a diferencia global.
-    //      Es como FEB desempata: hasta que no haya round-robin, pondera dif general.
-    //   3) diferencia general
-    //   4) puntos a favor
+    // Desempate FEB Art.84.1 (1ª vuelta y clasificación general):
+    //   1) puntos (equivalente a victorias en sistema W/L)
+    //   2) diferencia general
+    //   3) cociente general (PF/PC)
+    //   4) particular entre los empatados: victorias, luego diferencia
+    //   5) puntos a favor
     const arr=Object.values(stats);
     const jugadoEntre={};
     ps.forEach(p=>{
@@ -1464,7 +1463,11 @@ function calcTablaGrupo(ps){
     });
     arr.sort((a,b)=>{
       if(b.pts!==a.pts)return b.pts-a.pts;
-      const tied=arr.filter(x=>x.pts===a.pts).map(x=>x.id);
+      if(b.dif!==a.dif)return b.dif-a.dif;
+      const cocA=a.pc>0?a.pf/a.pc:a.pf, cocB=b.pc>0?b.pf/b.pc:b.pf;
+      if(cocB!==cocA)return cocB-cocA;
+      // Particular entre los empatados (solo si hay round-robin completo entre ellos)
+      const tied=arr.filter(x=>x.pts===a.pts&&x.dif===a.dif).map(x=>x.id);
       let roundRobinCompleto=tied.length>=2;
       for(let i=0;i<tied.length&&roundRobinCompleto;i++){
         for(let j=i+1;j<tied.length;j++){
@@ -1474,24 +1477,21 @@ function calcTablaGrupo(ps){
       }
       if(roundRobinCompleto){
         const hthStats={};
-        tied.forEach(id=>{hthStats[id]={pts:0,pf:0,pc:0};});
+        tied.forEach(id=>{hthStats[id]={pg:0,pf:0,pc:0};});
         ps.forEach(p=>{
           if(p.resultado_local==null||p.resultado_visitante==null)return;
           if(!tied.includes(p.id_equipo_local)||!tied.includes(p.id_equipo_visitante))return;
           const sl=p.resultado_local,sv=p.resultado_visitante;
           hthStats[p.id_equipo_local].pf+=sl; hthStats[p.id_equipo_local].pc+=sv;
           hthStats[p.id_equipo_visitante].pf+=sv; hthStats[p.id_equipo_visitante].pc+=sl;
-          if(sl>sv){hthStats[p.id_equipo_local].pts+=2;hthStats[p.id_equipo_visitante].pts+=1;}
-          else{hthStats[p.id_equipo_visitante].pts+=2;hthStats[p.id_equipo_local].pts+=1;}
+          if(sl>sv)hthStats[p.id_equipo_local].pg++; else hthStats[p.id_equipo_visitante].pg++;
         });
-        const hA=hthStats[a.id]||{pts:0,pf:0,pc:0};
-        const hB=hthStats[b.id]||{pts:0,pf:0,pc:0};
-        if(hB.pts!==hA.pts)return hB.pts-hA.pts;
+        const hA=hthStats[a.id]||{pg:0,pf:0,pc:0};
+        const hB=hthStats[b.id]||{pg:0,pf:0,pc:0};
+        if(hB.pg!==hA.pg)return hB.pg-hA.pg;
         const difA=hA.pf-hA.pc, difB=hB.pf-hB.pc;
         if(difB!==difA)return difB-difA;
       }
-      // Diferencia global
-      if(b.dif!==a.dif)return b.dif-a.dif;
       return b.pf-a.pf;
     });
     return arr;
