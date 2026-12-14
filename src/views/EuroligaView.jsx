@@ -437,7 +437,7 @@ function FaseCard({ fase, opcionesPorSource, misPredsByPid, resultadosByPid, onG
   const disabled = estado !== "abierta";
 
   return (
-    <div style={{ background: "var(--fx-card)", borderRadius: "14px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)", marginBottom: "14px", overflow: "hidden" }}>
+    <div style={{ background: "var(--fx-card)", borderRadius: "14px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)", marginBottom: "14px" }}>
       <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--fx-border2)", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px", flexWrap: "wrap" }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
