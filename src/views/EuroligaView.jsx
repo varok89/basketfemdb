@@ -371,6 +371,27 @@ function PreguntaSimple({ pregunta, opcionesPorSource, misIds, resultadoIds, dis
         />
       ) : esJugadora ? (
         <JugadoraSelect opciones={opciones} value={borrador[0]} onChange={v => setBorrador(v ? [v] : [])} disabled={disabled} placeholder="Selecciona jugadora" />
+      ) : (pregunta.n_respuestas || 1) > 1 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+          {Array.from({ length: pregunta.n_respuestas }, (_, i) => {
+            const usados = new Set(borrador.filter((_, j) => j !== i));
+            const opts = opciones.filter(o => !usados.has(o.id));
+            return (
+              <EquipoSelect
+                key={i}
+                opciones={opts}
+                value={borrador[i] || ""}
+                onChange={v => {
+                  const nb = [...borrador];
+                  if (v) nb[i] = v; else nb.splice(i, 1);
+                  setBorrador(nb.filter(Boolean));
+                }}
+                disabled={disabled}
+                placeholder={`${i + 1}º equipo…`}
+              />
+            );
+          })}
+        </div>
       ) : (
         <EquipoSelect opciones={opciones} value={borrador[0]} onChange={v => setBorrador(v ? [v] : [])} disabled={disabled} placeholder="Elige equipo…" />
       )}
@@ -384,17 +405,24 @@ function PreguntaSimple({ pregunta, opcionesPorSource, misIds, resultadoIds, dis
       {!disabled && (
         <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
           {msg && <span style={{ fontSize: "11px", color: msg.startsWith("✅") ? "#16a34a" : "#dc2626" }}>{msg}</span>}
-          <button
-            onClick={guardar}
-            disabled={saving || !cambio || borrador.length === 0}
-            style={{
-              background: "#9333ea", color: "#fff", border: "none",
-              borderRadius: "8px", padding: "5px 12px", fontWeight: 700, fontSize: "11px",
-              cursor: (saving || !cambio || borrador.length === 0) ? "default" : "pointer",
-              opacity: (saving || !cambio || borrador.length === 0) ? 0.4 : 1,
-            }}>
-            {saving ? "…" : cambio ? "Guardar" : "Guardado"}
-          </button>
+          {(() => {
+            const n = pregunta.n_respuestas || 1;
+            const incompleto = borrador.length < n;
+            const bloqueado = saving || !cambio || incompleto;
+            return (
+              <button
+                onClick={guardar}
+                disabled={bloqueado}
+                style={{
+                  background: "#9333ea", color: "#fff", border: "none",
+                  borderRadius: "8px", padding: "5px 12px", fontWeight: 700, fontSize: "11px",
+                  cursor: bloqueado ? "default" : "pointer",
+                  opacity: bloqueado ? 0.4 : 1,
+                }}>
+                {saving ? "…" : incompleto ? `Elige ${n - borrador.length} más` : cambio ? "Guardar" : "Guardado"}
+              </button>
+            );
+          })()}
         </div>
       )}
     </div>
