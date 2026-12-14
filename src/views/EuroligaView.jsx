@@ -478,21 +478,11 @@ function FaseCard({ fase, opcionesPorSource, misPredsByPid, resultadosByPid, onG
 // ─── Ranking ──────────────────────────────────────────────────
 function Ranking({ user, onAbrirPerfil }) {
   const [rows, setRows] = useState(null);
-  const [perfilMap, setPerfilMap] = useState({});
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.rpc("euroliga_ranking", { p_temporada: TEMPORADA });
       if (error) { setRows([]); return; }
-      const list = data || [];
-      setRows(list);
-      const ids = list.map(r => r.user_id);
-      if (ids.length) {
-        const { data: perfiles } = await supabase.from("perfiles")
-          .select("id, alias, avatar, avatar_url, nombre")
-          .in("id", ids);
-        const m = {}; (perfiles || []).forEach(p => { m[p.id] = p; });
-        setPerfilMap(m);
-      }
+      setRows(data || []);
     })();
   }, []);
   if (!rows) return (
@@ -513,10 +503,9 @@ function Ranking({ user, onAbrirPerfil }) {
         <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--fx-muted2)" }}>({rows.length})</span>
       </h3>
       {rows.slice(0, 50).map((r, i) => {
-        const p = perfilMap[r.user_id];
-        const nombre = p?.alias || p?.nombre || (r.user_id === user?.id ? "Tú" : "—");
+        const nombre = r.alias || r.nombre || (r.user_id === user?.id ? "Tú" : "—");
         const yo = r.user_id === user?.id;
-        const clickable = onAbrirPerfil && p?.alias;
+        const clickable = onAbrirPerfil && r.alias;
         return (
           <div key={r.user_id} style={{
             display: "flex", alignItems: "center", gap: "10px",
@@ -525,12 +514,12 @@ function Ranking({ user, onAbrirPerfil }) {
             borderRadius: yo ? "6px" : 0,
           }}>
             <span style={{ fontSize: "13px", fontWeight: 800, minWidth: "28px", color: i < 3 ? "var(--fx-text)" : "var(--fx-muted)" }}>{medalla(i)}</span>
-            {p?.avatar_url
-              ? <img loading="lazy" decoding="async" src={p.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
-              : <span style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--fx-hover)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>{p?.avatar || "👤"}</span>}
+            {r.avatar_url
+              ? <img loading="lazy" decoding="async" src={r.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+              : <span style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--fx-hover)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>{r.avatar || "👤"}</span>}
             <div style={{ flex: 1, minWidth: 0 }}>
               <span
-                onClick={clickable ? () => onAbrirPerfil(p.alias) : undefined}
+                onClick={clickable ? () => onAbrirPerfil(r.alias) : undefined}
                 style={{
                   fontSize: "13px", fontWeight: yo ? 800 : 600, color: "var(--fx-text)",
                   cursor: clickable ? "pointer" : "default",
@@ -572,7 +561,8 @@ export default function EuroligaView({ user, equipos = [], onAbrirPerfil }) {
         supabase.from("euroliga_config").select("*").eq("temporada", TEMPORADA).order("orden"),
         supabase.from("euroliga_resultados").select("pregunta_id, ids").eq("temporada", TEMPORADA),
         supabase.from("partidos").select("id_equipo_local, id_equipo_visitante, notas")
-          .eq("id_liga", ID_LIGA).eq("temporada", TEMPORADA).like("notas", "Primera Ronda%"),
+          .eq("id_liga", ID_LIGA).eq("temporada", TEMPORADA)
+          .or("notas.like.Primera Ronda*,notas.like.Temporada regular · Grupo*"),
         supabase.from("temporadas")
           .select("id_jugadora, id_equipo, jugadoras(nombre, fecha_nac, foto)")
           .eq("id_liga", ID_LIGA).eq("temporada", TEMPORADA),
@@ -582,7 +572,7 @@ export default function EuroligaView({ user, equipos = [], onAbrirPerfil }) {
       setConfig(cfg.data || []);
       const r = {}; (res.data || []).forEach(x => { r[x.pregunta_id] = x.ids; });
       setResultados(r);
-      const gru = { A: new Set(), B: new Set(), C: new Set(), D: new Set() };
+      const gru = { A: new Set(), B: new Set(), C: new Set(), D: new Set(), E: new Set(), F: new Set() };
       (parts.data || []).forEach(p => {
         const m = /Grupo (.)/.exec(p.notas || "");
         if (!m || !gru[m[1]]) return;
@@ -633,7 +623,7 @@ export default function EuroligaView({ user, equipos = [], onAbrirPerfil }) {
 
   const opcionesPorSource = useMemo(() => {
     const out = {};
-    ["A", "B", "C", "D"].forEach(g => { out[`grupo_${g}_2026_27`] = gruposEquipos[g] || []; });
+    ["A", "B", "C", "D", "E", "F"].forEach(g => { out[`grupo_${g}_2026_27`] = gruposEquipos[g] || []; });
     const todos = new Map();
     Object.values(gruposEquipos).forEach(arr => arr.forEach(e => todos.set(e.id, e)));
     out["euroliga_2026_27"] = [...todos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -641,8 +631,6 @@ export default function EuroligaView({ user, equipos = [], onAbrirPerfil }) {
     out["jugadoras_L004_2026_27"] = jugadorasEL;
     const CORTE_JOVEN = "2004-01-01";
     out["jovenes_L004_2026_27"] = jugadorasEL.filter(j => j.fecha_nac && j.fecha_nac >= CORTE_JOVEN);
-    out["grupo_E_2026_27"] = [];
-    out["grupo_F_2026_27"] = [];
     out["playins_2026_27"] = [];
     out["f6_2026_27"] = [];
     return out;
