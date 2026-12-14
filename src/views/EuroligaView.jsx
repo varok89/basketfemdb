@@ -5,6 +5,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { evento as trackEv } from "../lib/track";
+import { UserAvatar } from "../lib/avatar";
 
 const TEMPORADA = "2026-27";
 const ID_LIGA = "L004";
@@ -514,9 +515,7 @@ function Ranking({ user, onAbrirPerfil }) {
             borderRadius: yo ? "6px" : 0,
           }}>
             <span style={{ fontSize: "13px", fontWeight: 800, minWidth: "28px", color: i < 3 ? "var(--fx-text)" : "var(--fx-muted)" }}>{medalla(i)}</span>
-            {r.avatar_url
-              ? <img loading="lazy" decoding="async" src={r.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
-              : <span style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--fx-hover)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>{r.avatar || "👤"}</span>}
+            <UserAvatar avatar={r.avatar} googleUrl={r.avatar_url} nombre={nombre} size={28}/>
             <div style={{ flex: 1, minWidth: 0 }}>
               <span
                 onClick={clickable ? () => onAbrirPerfil(r.alias) : undefined}
