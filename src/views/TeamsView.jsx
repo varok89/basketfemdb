@@ -310,8 +310,10 @@ function CalendarioEquipo({idEquipo,temporada,equipos,ligas,equiposNombres,onGoT
   },[idEquipo,temporada]);
   if(games===null||!games.length)return null;
   const now=Date.now();
-  const jugadosArr=games.filter(g=>g.resultado_local!=null&&g.resultado_visitante!=null).slice().reverse();
-  const proximosArr=games.filter(g=>!(g.resultado_local!=null&&g.resultado_visitante!=null));
+  const tieneRes=g=>g.resultado_local!=null&&g.resultado_visitante!=null;
+  const esFuturo=g=>g.fecha_hora&&new Date(g.fecha_hora).getTime()>=now;
+  const jugadosArr=games.filter(g=>tieneRes(g)||!esFuturo(g)).slice().reverse();
+  const proximosArr=games.filter(g=>esFuturo(g)&&!tieneRes(g));
   const prox=games.find(g=>g.fecha_hora&&new Date(g.fecha_hora).getTime()>=now);
   const rid=g=>g.id_equipo_local===idEquipo?g.id_equipo_visitante:g.id_equipo_local;
   const rdata=g=>resolveTeamData(rid(g),g.temporada,equiposNombres,equipoMap);

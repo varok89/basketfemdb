@@ -71,7 +71,7 @@ import Landing from "./views/Landing";
 import { CardEditorView } from "./views/CardEditorView";
 
 /* ── GlobalSearch ───────────────────────────────────────── */
-function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onGoToLeague,onGoToCoach,fullscreen,onClose}){
+function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoToTeam,onGoToLeague,onGoToCoach,onGoToPartido,fullscreen,onClose}){
   const t = useT();
   const [q,setQ]=useState("");
   const [open,setOpen]=useState(false);
@@ -92,14 +92,26 @@ function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onG
     // Prioriza "Valencia" → Valencia B.C. sobre Uxue Mardaras Valencia.
     const score=s=>{const n=(s||"").toLowerCase();if(n.startsWith(lq))return 2;return n.split(/\s+/).some(w=>w.startsWith(lq))?1:0;};
     const byScore=key=>(a,b)=>score(b[key])-score(a[key])||(a[key]||"").localeCompare(b[key]||"");
-    const r={jugadoras:[],equipos:[],ligas:[],coaches:[]};
+    const r={partidos:[],jugadoras:[],equipos:[],ligas:[],coaches:[]};
     (players||[]).forEach(p=>{if(match(p.nombre)||match(p.nacionalidad)||match(p.nacionalidad2))r.jugadoras.push(p);});
     (equipos||[]).forEach(e=>{if(match(e.nombre)||match(e.ciudad)||match(e.pais))r.equipos.push(e);});
     (ligas||[]).forEach(l=>{if(match(l.nombre)||match(l.pais))r.ligas.push(l);});
     (coaches||[]).forEach(c=>{if(match(c.nombre)||match(c.nacionalidad))r.coaches.push(c);});
     r.jugadoras.sort(byScore("nombre"));r.equipos.sort(byScore("nombre"));r.ligas.sort(byScore("nombre"));r.coaches.sort(byScore("nombre"));
+    // "equipoA equipoB" → último partido entre ellos (ej. "Valencia Girona").
+    const toks=lq.split(/\s+/).filter(t=>t.length>=3);
+    if(toks.length>=2&&(equipos||[]).length&&(partidos||[]).length){
+      const findTeam=tok=>(equipos||[]).find(e=>(e.nombre||"").toLowerCase().startsWith(tok))||(equipos||[]).find(e=>(e.nombre||"").toLowerCase().includes(tok));
+      const eA=findTeam(toks[0]),eB=findTeam(toks[toks.length-1]);
+      if(eA&&eB&&eA.id_equipo!==eB.id_equipo){
+        const idA=eA.id_equipo,idB=eB.id_equipo;
+        const matchs=(partidos||[]).filter(p=>(p.id_equipo_local===idA&&p.id_equipo_visitante===idB)||(p.id_equipo_local===idB&&p.id_equipo_visitante===idA));
+        matchs.sort((x,y)=>(y.fecha_hora||"").localeCompare(x.fecha_hora||""));
+        if(matchs[0])r.partidos.push({...matchs[0],_eA:eA,_eB:eB});
+      }
+    }
     return r;
-  },[q,players,equipos,ligas,coaches]);
+  },[q,players,equipos,ligas,coaches,partidos]);
 
   const total=results?Object.values(results).reduce((a,v)=>a+v.length,0):0;
   // Mensaje aria-live: se anuncia al usuario del lector cuando cambia el conteo.
@@ -123,12 +135,13 @@ function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onG
     if(!results)return [];
     const cap=fullscreen?8:6;
     const list=[];
+    (results.partidos||[]).forEach(p=>list.push({tipo:"partido",action:()=>onGoToPartido&&onGoToPartido(p.id)}));
     results.jugadoras.slice(0,cap).forEach(p=>list.push({tipo:"jugadora",action:()=>onGoToPlayer(p.id_jugadora)}));
     results.equipos.slice(0,fullscreen?8:4).forEach(e=>list.push({tipo:"equipo",action:()=>onGoToTeam(e.id_equipo)}));
     results.ligas.slice(0,fullscreen?8:3).forEach(l=>list.push({tipo:"liga",action:()=>onGoToLeague(l.id_liga)}));
     results.coaches.slice(0,fullscreen?8:3).forEach(c=>list.push({tipo:"coach",action:()=>onGoToCoach(c.id_coach)}));
     return list;
-  },[results,fullscreen,onGoToPlayer,onGoToTeam,onGoToLeague,onGoToCoach]);
+  },[results,fullscreen,onGoToPlayer,onGoToTeam,onGoToLeague,onGoToCoach,onGoToPartido]);
   useEffect(()=>{setSelectedIdx(0);},[q]);
 
   const onKeyNav=e=>{
@@ -143,13 +156,15 @@ function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onG
   const idxOf=(grupo,pos)=>{
     const cap=fullscreen?8:6;
     const capE=fullscreen?8:4, capL=fullscreen?8:3, capC=fullscreen?8:3;
+    const nP=(results?.partidos||[]).length;
     const nJ=Math.min(results?.jugadoras?.length||0,cap);
     const nE=Math.min(results?.equipos?.length||0,capE);
     const nL=Math.min(results?.ligas?.length||0,capL);
-    if(grupo==="j")return pos;
-    if(grupo==="e")return nJ+pos;
-    if(grupo==="l")return nJ+nE+pos;
-    if(grupo==="c")return nJ+nE+nL+pos;
+    if(grupo==="p")return pos;
+    if(grupo==="j")return nP+pos;
+    if(grupo==="e")return nP+nJ+pos;
+    if(grupo==="l")return nP+nJ+nE+pos;
+    if(grupo==="c")return nP+nJ+nE+nL+pos;
     return -1;
   };
 
@@ -170,6 +185,12 @@ function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onG
         </div>
         <div style={{flex:1,overflowY:"auto",padding:"6px 0"}}>
           {results&&total>0?(<>
+            {(results.partidos||[]).length>0&&(<>
+              <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>🎯 Partido</div>
+              {results.partidos.map((p,i)=>{const sel=selectedIdx===idxOf("p",i);const fecha=p.fecha_hora?new Date(p.fecha_hora).toLocaleDateString():"";const res=p.resultado_local!=null&&p.resultado_visitante!=null?` · ${p.resultado_local}-${p.resultado_visitante}`:"";return(
+                <div key={p.id} onClick={()=>go(()=>onGoToPartido&&onGoToPartido(p.id),"partido")} onMouseEnter={()=>setSelectedIdx(idxOf("p",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{p._eA?.nombre} vs {p._eB?.nombre}<span style={{color:"var(--fx-muted)",fontSize:"12px",marginLeft:8}}>{fecha}{res}</span></div>
+              );})}
+            </>)}
             {results.jugadoras.length>0&&(<>
               <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>👩‍🏀 Jugadoras ({results.jugadoras.length})</div>
               {results.jugadoras.slice(0,8).map((p,i)=>{const sel=selectedIdx===idxOf("j",i);return(
@@ -216,6 +237,18 @@ function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onG
       </div>
       {open&&results&&total>0&&(
         <div style={{position:"absolute",top:"calc(100% + 6px)",right:0,zIndex:200,background:"#1e293b",border:"1px solid #334155",borderRadius:"14px",boxShadow:"0 12px 40px rgba(0,0,0,0.5)",width:"340px",maxHeight:"480px",overflowY:"auto"}}>
+          {(results.partidos||[]).length>0&&(<>
+            <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>🎯 Partido</div>
+            {results.partidos.map(p=>{const fecha=p.fecha_hora?new Date(p.fecha_hora).toLocaleDateString():"";const res=p.resultado_local!=null&&p.resultado_visitante!=null?` · ${p.resultado_local}-${p.resultado_visitante}`:"";return(
+              <div key={p.id} onClick={()=>go(()=>onGoToPartido&&onGoToPartido(p.id),"partido")}
+                style={{padding:"8px 14px",cursor:"pointer"}}
+                onMouseEnter={ev=>ev.currentTarget.style.background="rgba(255,255,255,0.06)"}
+                onMouseLeave={ev=>ev.currentTarget.style.background="transparent"}>
+                <div style={{fontSize:"13px",color:"#f1f5f9",fontWeight:600}}>{p._eA?.nombre} vs {p._eB?.nombre}</div>
+                <div style={{fontSize:"11px",color:"var(--fx-muted)"}}>{fecha}{res}</div>
+              </div>
+            );})}
+          </>)}
           {results.jugadoras.length>0&&(<>
             <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>👩‍🏀 Jugadoras ({results.jugadoras.length})</div>
             {results.jugadoras.slice(0,6).map(p=>(
@@ -1994,7 +2027,7 @@ export default function App(){
 
   return(<>
     <a href="#main-content" className="bfdb-skip-link" style={{position:"absolute",left:"-9999px",top:"0",zIndex:1000,background:"#9333ea",color:"#fff",padding:"10px 16px",borderRadius:"0 0 8px 0",fontWeight:700,fontSize:"14px",textDecoration:"none"}} onFocus={e=>{e.currentTarget.style.left="0";}} onBlur={e=>{e.currentTarget.style.left="-9999px";}}>{t("a11y.skip")||"Saltar al contenido"}</a>
-    <div className="bfdb-app-root" style={{minHeight:"100vh",background:"var(--fx-hover)",color:"var(--fx-text)",fontFamily:"system-ui,-apple-system,sans-serif",overflowX:"hidden"}}>
+    <div className="bfdb-app-root" style={{minHeight:"100vh",background:"var(--fx-hover)",color:"var(--fx-text)",fontFamily:"system-ui,-apple-system,sans-serif",overflowX:"clip"}}>
       <header style={{background:"#0f172a",color:"#fff",padding:"0 20px",position:"sticky",top:0,zIndex:10,boxShadow:"0 2px 16px rgba(0,0,0,0.4)"}}>
         <div className="bfdb-header-inner" style={{maxWidth:"880px",margin:"0 auto",display:"flex",alignItems:"center",gap:"8px",height:"56px"}}>
           {/* ☰ Hamburguesa */}
@@ -2047,11 +2080,11 @@ export default function App(){
           </button>
 
           {/* Buscador */}
-          <div className="bfdb-global-search"><GlobalSearch players={players} equipos={equipos} ligas={ligas} coaches={coaches}
-            onGoToPlayer={goToPlayer} onGoToTeam={goToTeam} onGoToLeague={goToLeague} onGoToCoach={goToCoach}/></div>
+          <div className="bfdb-global-search"><GlobalSearch players={players} equipos={equipos} ligas={ligas} coaches={coaches} partidos={partidos}
+            onGoToPlayer={goToPlayer} onGoToTeam={goToTeam} onGoToLeague={goToLeague} onGoToCoach={goToCoach} onGoToPartido={goToPartido}/></div>
           <button type="button" className="bfdb-mobile-search-btn" onClick={()=>setMobileSearchOpen(true)} aria-label={t("search.placeholder_mobile")||"Buscar"} style={{display:"none",background:"none",border:"none",color:"#fff",fontSize:"18px",cursor:"pointer",padding:"6px"}}><span aria-hidden="true">🔍</span></button>
-          {mobileSearchOpen&&<GlobalSearch players={players} equipos={equipos} ligas={ligas} coaches={coaches}
-            onGoToPlayer={goToPlayer} onGoToTeam={goToTeam} onGoToLeague={goToLeague} onGoToCoach={goToCoach}
+          {mobileSearchOpen&&<GlobalSearch players={players} equipos={equipos} ligas={ligas} coaches={coaches} partidos={partidos}
+            onGoToPlayer={goToPlayer} onGoToTeam={goToTeam} onGoToLeague={goToLeague} onGoToCoach={goToCoach} onGoToPartido={goToPartido}
             fullscreen onClose={()=>setMobileSearchOpen(false)}/>}
 
           {/* 👤 Admin / Usuario */}
