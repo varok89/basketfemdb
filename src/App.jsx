@@ -1754,9 +1754,9 @@ export default function App(){
             // visibles en ficha). Si playersFull=true o si entra a tabs catálogo,
             // dispara el fetch completo que SÍ los trae. ensurePlayerLoaded
             // también los trae para fichas por URL directa.
-            fetchAll(playersFull?"jugadoras":"v_jugadoras_activas",{order:"id_jugadora",select:playersFull?"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto":"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_fallecimiento,foto",pageSize:100000}),
-            fetchAll("dos_ultimas_temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",filter:q=>q.neq("id_liga","L020"),pageSize:100000}),
-            fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",filter:q=>q.eq("id_liga","L020").gte("temporada",_ncaaY),pageSize:100000}),
+            fetchAll(playersFull?"jugadoras":"v_jugadoras_activas",{order:"id_jugadora",select:playersFull?"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto":"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_fallecimiento,foto"}),
+            fetchAll("dos_ultimas_temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",filter:q=>q.neq("id_liga","L020")}),
+            fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",filter:q=>q.eq("id_liga","L020").gte("temporada",_ncaaY)}),
             fetchAll("partidos",{order:"id",select:"id,fecha_hora,temporada,id_liga,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante,notas,es_live,periodo,parciales,id_ext,fuente,bracket_pos,link,url_stats",filter:q=>q.neq("id_liga","L020").gte("temporada",_ncaaY).lt("fecha_hora",_hace30d)}),
             fetchAll("palmares",{order:"temporada"}),
             fetchAll("coach",{order:"id_coach"}),
@@ -1827,7 +1827,7 @@ export default function App(){
     if(tab!=="jugadoras"||seasonsFull) return;
     (async()=>{
       try{
-        const {data}=await fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",pageSize:100000});
+        const {data}=await fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja"});
         const byPlayer={};
         (data||[]).forEach(t=>{if(!byPlayer[t.id_jugadora])byPlayer[t.id_jugadora]=[];byPlayer[t.id_jugadora].push(t);});
         let merged=[];
@@ -1860,7 +1860,7 @@ export default function App(){
     if(!tabsFull.has(tab)) return;
     (async()=>{
       try{
-        const {data}=await fetchAll("jugadoras",{order:"id_jugadora",select:"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto",pageSize:100000});
+        const {data}=await fetchAll("jugadoras",{order:"id_jugadora",select:"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto"});
         let merged=[];
         setPlayers(prev=>{
           const byId=new Map(prev.map(p=>[p.id_jugadora,p]));
