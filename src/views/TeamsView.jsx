@@ -825,6 +825,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
               const cols=[
                 {k:"nombre",   label:"Jugadora",  num:false, w:220, align:"left"},
                 {k:"pos",      label:"POS",       num:false, w:70,  align:"center"},
+                {k:"edad",     label:"EDAD",      num:true,  w:55,  align:"right"},
                 {k:"pj",       label:"PJ",        num:true,  w:50,  align:"right"},
                 {k:"mpg",      label:"MIN",       num:true,  w:55,  align:"right"},
                 {k:"ppg",      label:"PPG",       num:true,  w:60,  align:"right"},
@@ -833,9 +834,11 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                 {k:"pctTC",    label:"%TC",       num:true,  w:60,  align:"right"},
                 {k:"pctT3",    label:"%T3",       num:true,  w:60,  align:"right"},
               ];
+              const edadDe=fn=>{if(!fn)return null;const d=new Date(fn);if(isNaN(d))return null;const t=new Date();let a=t.getFullYear()-d.getFullYear();const m=t.getMonth()-d.getMonth();if(m<0||(m===0&&t.getDate()<d.getDate()))a--;return a;};
               const getV=({player,season},k)=>{
                 if(k==="nombre")return (player.nombre||"").toLowerCase();
                 if(k==="pos")return player.posicion||"";
+                if(k==="edad")return edadDe(player.fecha_nac);
                 const s=squadStats?.[player.id_jugadora];
                 return s?s[k]:null;
               };
@@ -869,9 +872,10 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                       <tr style={{background:"var(--fx-hover)"}}>
                         {cols.map(c=>{
                           const active=sortKey===c.k;
+                          const sticky=c.k==="nombre"?{position:"sticky",left:0,zIndex:3,background:"var(--fx-hover)"}:{};
                           return(
                             <th key={c.k} onClick={()=>toggleSort(c.k)}
-                              style={{textAlign:c.align,padding:"10px 8px",fontWeight:700,fontSize:"12px",color:active?"#9333ea":"var(--fx-muted2)",cursor:"pointer",userSelect:"none",borderBottom:"1.5px solid var(--fx-border)",whiteSpace:"nowrap",minWidth:c.w}}>
+                              style={{textAlign:c.align,padding:"10px 8px",fontWeight:700,fontSize:"12px",color:active?"#9333ea":"var(--fx-muted2)",cursor:"pointer",userSelect:"none",borderBottom:"1.5px solid var(--fx-border)",whiteSpace:"nowrap",minWidth:c.w,...sticky}}>
                               {c.label}{active&&<span style={{marginLeft:3}}>{sortDir==="asc"?"▲":"▼"}</span>}
                             </th>
                           );
@@ -893,7 +897,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                             style={{cursor:"pointer",opacity:op,filter:fil,transition:"background 0.15s"}}
                             onMouseEnter={e=>{e.currentTarget.style.background="var(--fx-amber-bg)";}}
                             onMouseLeave={e=>{e.currentTarget.style.background="transparent";}}>
-                            <td style={{...td,minWidth:220}}>
+                            <td style={{...td,minWidth:220,position:"sticky",left:0,zIndex:2,background:"var(--fx-card)"}}>
                               <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
                                 <Avatar photo={player.foto} name={player.nombre} size={36} fontSize={13} fallecida={!!player.fecha_fallecimiento}/>
                                 <div style={{minWidth:0,flex:1}}>
@@ -908,6 +912,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
                                 {player.posicion2&&<span style={posStyle(player.posicion2)}>{player.posicion2}</span>}
                               </div>
                             </td>
+                            <td style={{...td,textAlign:"right",color:"var(--fx-muted2)"}}>{(()=>{const e=edadDe(player.fecha_nac);return e==null?"—":e;})()}</td>
                             <td style={{...td,textAlign:"right",color:"var(--fx-muted2)"}}>{s?s.pj:"—"}</td>
                             <td style={{...td,textAlign:"right"}}>{s?fmt(s.mpg,0):"—"}</td>
                             <td style={{...td,textAlign:"right",fontWeight:700}}>{s?fmt(s.ppg):"—"}</td>

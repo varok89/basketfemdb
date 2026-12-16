@@ -88,11 +88,16 @@ function GlobalSearch({players,equipos,ligas,coaches,onGoToPlayer,onGoToTeam,onG
     if(!q.trim()||q.length<2)return null;
     const lq=q.toLowerCase();
     const match=s=>s?.toLowerCase().includes(lq);
+    // Score: 2 = nombre empieza por query, 1 = alguna palabra del nombre empieza por query, 0 = solo contiene.
+    // Prioriza "Valencia" → Valencia B.C. sobre Uxue Mardaras Valencia.
+    const score=s=>{const n=(s||"").toLowerCase();if(n.startsWith(lq))return 2;return n.split(/\s+/).some(w=>w.startsWith(lq))?1:0;};
+    const byScore=key=>(a,b)=>score(b[key])-score(a[key])||(a[key]||"").localeCompare(b[key]||"");
     const r={jugadoras:[],equipos:[],ligas:[],coaches:[]};
     (players||[]).forEach(p=>{if(match(p.nombre)||match(p.nacionalidad)||match(p.nacionalidad2))r.jugadoras.push(p);});
     (equipos||[]).forEach(e=>{if(match(e.nombre)||match(e.ciudad)||match(e.pais))r.equipos.push(e);});
     (ligas||[]).forEach(l=>{if(match(l.nombre)||match(l.pais))r.ligas.push(l);});
     (coaches||[]).forEach(c=>{if(match(c.nombre)||match(c.nacionalidad))r.coaches.push(c);});
+    r.jugadoras.sort(byScore("nombre"));r.equipos.sort(byScore("nombre"));r.ligas.sort(byScore("nombre"));r.coaches.sort(byScore("nombre"));
     return r;
   },[q,players,equipos,ligas,coaches]);
 
@@ -1789,7 +1794,7 @@ export default function App(){
     if(tab!=="jugadoras"||seasonsFull) return;
     (async()=>{
       try{
-        const {data}=await fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja"});
+        const {data}=await fetchAll("temporadas",{order:"id_jugadora",select:"id,id_jugadora,id_equipo,id_liga,temporada,orden,activa,motivo_baja",pageSize:100000});
         const byPlayer={};
         (data||[]).forEach(t=>{if(!byPlayer[t.id_jugadora])byPlayer[t.id_jugadora]=[];byPlayer[t.id_jugadora].push(t);});
         let merged=[];
@@ -1822,7 +1827,7 @@ export default function App(){
     if(!tabsFull.has(tab)) return;
     (async()=>{
       try{
-        const {data}=await fetchAll("jugadoras",{order:"id_jugadora",select:"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto"});
+        const {data}=await fetchAll("jugadoras",{order:"id_jugadora",select:"id_jugadora,nombre,posicion,posicion2,nacionalidad,nacionalidad2,fecha_nac,fecha_fallecimiento,altura_cm,foto",pageSize:100000});
         let merged=[];
         setPlayers(prev=>{
           const byId=new Map(prev.map(p=>[p.id_jugadora,p]));
