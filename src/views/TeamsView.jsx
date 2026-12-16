@@ -378,7 +378,78 @@ function CalendarioEquipo({idEquipo,temporada,equipos,ligas,equiposNombres,onGoT
   );
 }
 
-function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlayer,onGoToCoach,onGoToLeague,openTeamId,openTeamYear,onClearTeam,isAdmin,onReload,onGoToTab,navHistory,onGoBack,equiposNombres,setEquipos,setEquiposNombres,setPlayers,setPalmares,regExtra,onGoToPartido,isFavFn,onToggleFav}){
+function H2HEquipo({idEquipo,equipos,equiposNombres,onGoToPartido,onGoToTeam}){
+  const [all,setAll]=useState(null);
+  const [open,setOpen]=useState(false);
+  const [query,setQuery]=useState("");
+  const equipoMap=useMemo(()=>{const m={};(equipos||[]).forEach(e=>{m[e.id_equipo]=e;});return m;},[equipos]);
+  useEffect(()=>{
+    let cancel=false;setAll(null);
+    (async()=>{
+      const {data}=await supabase.from("partidos")
+        .select("id,fecha_hora,temporada,id_equipo_local,id_equipo_visitante,resultado_local,resultado_visitante")
+        .or(`id_equipo_local.eq.${idEquipo},id_equipo_visitante.eq.${idEquipo}`)
+        .not("resultado_local","is",null).not("resultado_visitante","is",null)
+        .order("fecha_hora",{ascending:false});
+      if(!cancel)setAll(data||[]);
+    })();
+    return()=>{cancel=true;};
+  },[idEquipo]);
+  const rivals=useMemo(()=>{
+    if(!all)return null;
+    const by={};
+    for(const g of all){
+      const local=g.id_equipo_local===idEquipo;
+      const rid=local?g.id_equipo_visitante:g.id_equipo_local;
+      if(!rid)continue;
+      const pf=local?g.resultado_local:g.resultado_visitante, pc=local?g.resultado_visitante:g.resultado_local;
+      const win=pf>pc;
+      if(!by[rid])by[rid]={id:rid,v:0,d:0,last:g,games:[]};
+      by[rid][win?"v":"d"]++;
+      by[rid].games.push(g);
+    }
+    return Object.values(by).sort((a,b)=>(b.v+b.d)-(a.v+a.d)||(b.last.fecha_hora||"").localeCompare(a.last.fecha_hora||""));
+  },[all,idEquipo]);
+  const card={background:"var(--fx-card)",borderRadius:"20px",padding:"18px",boxShadow:"0 1px 6px rgba(0,0,0,0.07)",marginBottom:"14px"};
+  if(all===null)return null;
+  if(!all.length)return null;
+  const lq=query.trim().toLowerCase();
+  const filtered=lq?rivals.filter(r=>{const rv=resolveTeamData(r.id,r.last.temporada,equiposNombres,equipoMap);return (rv.nombre||"").toLowerCase().includes(lq);}):rivals;
+  const fmt=f=>{if(!f)return"—";const d=new Date(f);return d.toLocaleDateString(locale(),{day:"2-digit",month:"short",year:"2-digit"});};
+  return(
+    <div style={card}>
+      <button onClick={()=>setOpen(v=>!v)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",padding:0,width:"100%"}}>
+        <h2 style={{fontWeight:700,fontSize:"17px",color:"var(--fx-text)",margin:0}}>📊 H2H <span style={{fontSize:"13px",fontWeight:500,color:"var(--fx-muted2)"}}>({rivals.length} rivales)</span></h2>
+        <span style={{fontSize:"13px",color:"var(--fx-muted2)",display:"inline-block",transform:open?"rotate(180deg)":"rotate(0deg)",transition:"transform 0.2s"}}>▼</span>
+      </button>
+      {open&&<div style={{marginTop:"12px"}}>
+        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Filtrar rival…" style={{width:"100%",padding:"8px 12px",border:"1.5px solid var(--fx-border)",borderRadius:"10px",fontSize:"13px",background:"var(--fx-hover)",color:"var(--fx-text)",boxSizing:"border-box",marginBottom:"10px"}}/>
+        {filtered.map(r=>{
+          const rv=resolveTeamData(r.id,r.last.temporada,equiposNombres,equipoMap);
+          const local=r.last.id_equipo_local===idEquipo;
+          const pf=local?r.last.resultado_local:r.last.resultado_visitante, pc=local?r.last.resultado_visitante:r.last.resultado_local;
+          const win=pf>pc;
+          return(
+            <div key={r.id} style={{display:"flex",alignItems:"center",gap:"10px",padding:"9px 4px",borderBottom:"1px solid #f8fafc"}}>
+              <div onClick={()=>onGoToTeam&&onGoToTeam(r.id)} style={{display:"flex",alignItems:"center",gap:"8px",flex:1,cursor:"pointer",minWidth:0}}>
+                {rv.escudo&&<img loading="lazy" decoding="async" src={rv.escudo} alt="" style={{width:22,height:22,objectFit:"contain",flexShrink:0}}/>}
+                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{rv.nombre}</span>
+              </div>
+              <span style={{fontSize:"12px",fontWeight:800,color:"var(--fx-muted2)",flexShrink:0,width:"58px",textAlign:"right"}}><span style={{color:"#16a34a"}}>{r.v}</span>-<span style={{color:"#dc2626"}}>{r.d}</span></span>
+              <span onClick={()=>onGoToPartido&&onGoToPartido(r.last.id)} title="Último partido" style={{fontSize:"11px",color:"var(--fx-muted2)",flexShrink:0,cursor:"pointer",textAlign:"right",width:"90px"}}>
+                <span style={{fontWeight:700,color:win?"#16a34a":"#dc2626"}}>{win?"V":"D"} {pf}-{pc}</span>
+                <br/><span>{fmt(r.last.fecha_hora)}</span>
+              </span>
+            </div>
+          );
+        })}
+        {filtered.length===0&&<div style={{textAlign:"center",padding:"20px",color:"var(--fx-muted)",fontSize:"13px"}}>Sin rivales que coincidan.</div>}
+      </div>}
+    </div>
+  );
+}
+
+function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlayer,onGoToCoach,onGoToLeague,openTeamId,openTeamYear,onClearTeam,isAdmin,onReload,onGoToTab,navHistory,onGoBack,equiposNombres,setEquipos,setEquiposNombres,setPlayers,setPalmares,regExtra,onGoToPartido,onGoToTeam,isFavFn,onToggleFav}){
   const t = useT();
   const _q=(()=>{try{return new URLSearchParams(window.location.search);}catch{return new URLSearchParams();}})();
   const [search,setSearch]             = useState(_q.get("q")||"");
@@ -794,6 +865,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
         </div>
         {effectiveYear&&<RecordsEquipo idEquipo={eq.id_equipo} temporada={effectiveYear} players={players} equipos={equipos} onGoToPlayer={onGoToPlayer}/>}
         <CalendarioEquipo idEquipo={eq.id_equipo} temporada={effectiveYear} equipos={equipos} ligas={ligas} equiposNombres={equiposNombres} onGoToPartido={onGoToPartido} onGoToLeague={onGoToLeague}/>
+        <H2HEquipo idEquipo={eq.id_equipo} equipos={equipos} equiposNombres={equiposNombres} onGoToPartido={onGoToPartido} onGoToTeam={onGoToTeam}/>
         <div style={{background:"var(--fx-card)",borderRadius:"20px",padding:"24px",boxShadow:"0 1px 6px rgba(0,0,0,0.07)"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom: showPlantilla?"16px":"0",flexWrap:"wrap",gap:"10px"}}>
             <button onClick={()=>setShowPlantilla(v=>!v)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",padding:0}}>
