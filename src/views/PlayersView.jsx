@@ -14,6 +14,16 @@ import {
 } from "../lib/ui";
 import { PlayerCardModal } from "./PlayerCardModal";
 
+// "2026-27" → "2026-2027". Si no es formato YYYY-YY, se devuelve tal cual (p. ej. "2026" NCAA).
+function fmtTemporada(t){
+  if(!t||typeof t!=="string")return t;
+  const m=t.match(/^(\d{4})-(\d{2})$/);
+  if(!m)return t;
+  const y1=parseInt(m[1],10);
+  const y2full=Math.floor(y1/100)*100+parseInt(m[2],10);
+  return `${y1}-${y2full}`;
+}
+
 function PlayerForm({initial,onSave,onCancel,saving}){
   const [f,setF]=useState({nombre:"",posicion:"Base",posicion2:"",nacionalidad:"",nacionalidad2:"",fecha_nac:"",fecha_fallecimiento:"",altura_cm:"",foto:null,id_espn:"",fiba_person_id:"",id_feb:"",id_lfb:"",...initial});
   const set=k=>e=>setF(p=>({...p,[k]:e.target.value}));
@@ -216,12 +226,17 @@ function StatusDropdown({filterStatus,setFilterStatus}){
 function NacDropdown({allNacs,filterNacs,setFilterNacs}){
   const t = useT();
   const [open,setOpen]=useState(false);
+  const [q,setQ]=useState("");
   const ref=useRef();
   useEffect(()=>{
     const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
     document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
   },[]);
   const label=filterNacs.size===0?t("filter.todas_nacs"):t(filterNacs.size===1?"filter.n_seleccionada":"filter.n_seleccionadas",{n:filterNacs.size});
+  const filtered=useMemo(()=>{
+    const nq=q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+    return nq?allNacs.filter(n=>(n||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(nq)):allNacs;
+  },[q,allNacs]);
   return(
     <div className="bfdb-nac-dropdown" ref={ref} style={{position:"relative",flexShrink:0}}>
       <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:filterNacs.size>0?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:filterNacs.size>0?700:400,minWidth:"200px"}}>
@@ -229,10 +244,17 @@ function NacDropdown({allNacs,filterNacs,setFilterNacs}){
       </div>
       {open&&(
         <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"220px",maxHeight:"260px",overflowY:"auto",padding:"8px 0"}}>
-          <div onClick={()=>setFilterNacs(new Set())} style={{padding:"8px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,borderBottom:"1px solid var(--fx-border2)"}}>
-            {t("filter.limpiar")}
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar nacionalidad…"
+            style={{margin:"0 10px 6px",padding:"6px 10px",width:"calc(100% - 20px)",boxSizing:"border-box",border:"1px solid var(--fx-border)",borderRadius:"8px",fontSize:"12px",background:"var(--fx-card)",color:"var(--fx-text)",outline:"none"}}/>
+          <div style={{display:"flex",borderBottom:"1px solid var(--fx-border2)"}}>
+            <div onClick={()=>setFilterNacs(new Set(filtered))} style={{flex:1,padding:"6px 14px",fontSize:"12px",color:"#9333ea",cursor:"pointer",fontWeight:600}}>
+              ✓ Seleccionar todo
+            </div>
+            <div onClick={()=>setFilterNacs(new Set())} style={{flex:1,padding:"6px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,textAlign:"right"}}>
+              {t("filter.limpiar")}
+            </div>
           </div>
-          {allNacs.map(n=>{
+          {filtered.map(n=>{
             const checked=filterNacs.has(n);
             return(
               <label key={n} style={{display:"flex",alignItems:"center",gap:"8px",padding:"7px 14px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
@@ -271,10 +293,15 @@ function EquipoDropdown({allEquiposOpts,filterEquipos,setFilterEquipos}){
       </div>
       {open&&(
         <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"260px",maxHeight:"340px",overflowY:"auto",padding:"8px 0"}}>
-          <input autoFocus value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar equipo…"
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar equipo…"
             style={{margin:"0 10px 6px",padding:"6px 10px",width:"calc(100% - 20px)",boxSizing:"border-box",border:"1px solid var(--fx-border)",borderRadius:"8px",fontSize:"12px",background:"var(--fx-card)",color:"var(--fx-text)",outline:"none"}}/>
-          <div onClick={()=>{setFilterEquipos(new Set());}} style={{padding:"6px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,borderBottom:"1px solid var(--fx-border2)"}}>
-            {t("filter.limpiar")||"Limpiar"}
+          <div style={{display:"flex",borderBottom:"1px solid var(--fx-border2)"}}>
+            <div onClick={()=>setFilterEquipos(new Set(filtered.map(e=>e.id_equipo)))} style={{flex:1,padding:"6px 14px",fontSize:"12px",color:"#9333ea",cursor:"pointer",fontWeight:600}}>
+              ✓ Seleccionar todo
+            </div>
+            <div onClick={()=>{setFilterEquipos(new Set());}} style={{flex:1,padding:"6px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,textAlign:"right"}}>
+              {t("filter.limpiar")||"Limpiar"}
+            </div>
           </div>
           {filtered.slice(0,200).map(e=>{
             const checked=filterEquipos.has(e.id_equipo);
@@ -937,7 +964,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
         </select>
         <select style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterTemp?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterTemp?700:400}} value={filterTemp} onChange={e=>setFilterTemp(e.target.value)}>
           <option value="">{t("players.filter.season")}</option>
-          {allTemps.map(t=><option key={t} value={t}>{t}</option>)}
+          {allTemps.map(t=><option key={t} value={t}>{fmtTemporada(t)}</option>)}
         </select>
         <StatusDropdown filterStatus={filterStatus} setFilterStatus={setFilterStatus}/>
         <NacDropdown allNacs={allNacs} filterNacs={filterNacs} setFilterNacs={setFilterNacs}/>
