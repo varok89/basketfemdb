@@ -432,9 +432,18 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
   const [cardModal,setCardModal]   = useState(false);
   const [visibleCount,setVisibleCount] = useState(60);
   const loadMoreRef = useRef(null);
+  const prevSelRef = useRef(selId);
   useEffect(()=>{
     const seg='jugadoras';
-    if(selId){window.history.replaceState({},"",`/${seg}/${selId}`);return;}
+    const prev=prevSelRef.current;
+    prevSelRef.current=selId;
+    if(selId){
+      // Transición lista→ficha: pushState para que "atrás" vuelva a la lista con sus filtros.
+      // Entre fichas o refresco del mismo selId: replaceState para no inflar el history.
+      if(prev==null) window.history.pushState({},"",`/${seg}/${selId}`);
+      else window.history.replaceState({},"",`/${seg}/${selId}`);
+      return;
+    }
     const params=new URLSearchParams();
     if(search) params.set("q",search);
     if(filterPos) params.set("pos",filterPos);
@@ -460,7 +469,10 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
   useEffect(()=>{setFtab("carrera");},[selId]);
   const photoRef = useRef();
 
-  useEffect(()=>{if(openPlayerId){setSelId(openPlayerId);onClearPlayer();}},[openPlayerId]);
+  useEffect(()=>{
+    if(openPlayerId){setSelId(openPlayerId);onClearPlayer();}
+    else if(openPlayerId===null) setSelId(null);  // popstate: URL volvió a /jugadoras → cerrar ficha
+  },[openPlayerId]);
 
   // Lazy load carrera completa cuando se abre una jugadora (la carga inicial solo tiene la última temporada).
   // Depende de players.length para re-ejecutarse cuando loadAll termine (evita race si el usuario
@@ -531,7 +543,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
         !seasons.some(s=>s.temporada===seasonNow)
       );
       const matchEquipos = filterEquipos.size===0 || seasons.some(s=>filterEquipos.has(s.id_equipo));
-      return(!q||p.nombre?.toLowerCase().includes(q)||p.id_jugadora?.toLowerCase().includes(q)||p.nacionalidad?.toLowerCase().includes(q)||seasons.some(s=>equipoMap[s.id_equipo]?.nombre?.toLowerCase().includes(q)))
+      return(!q||p.nombre?.toLowerCase().includes(q))
         &&(!filterPos||p.posicion===filterPos||p.posicion2===filterPos)
         &&(filterNacs.size===0||filterNacs.has(p.nacionalidad)||filterNacs.has(p.nacionalidad2))
         &&matchLigaTemp

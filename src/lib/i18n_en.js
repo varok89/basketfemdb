@@ -37,7 +37,7 @@ export const STRINGS_EN = {
   "common.retry": "Retry",
   "common.share": "Share",
 
-  "title.home": "Latest signings",
+  "title.home": "Market",
   "title.jugadoras": "Players",
   "title.equipos": "Teams",
   "title.ligas": "Leagues",
