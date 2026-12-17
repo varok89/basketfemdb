@@ -355,7 +355,7 @@ export const STRINGS_ES = {
   "favs.next_matchday": "PRÓXIMA JORNADA",
   "favs.classification": "CLASIFICACIÓN",
   "favs.vs_rival": "vs {rival}",
-  "landing.enter": "Entrar a la base de datos →",
+  "landing.enter": "Entrar →",
   "landing.tagline": "Base de datos del baloncesto femenino",
   "landing.stats_title": "La Basketneta en números",
   "landing.stats.jugadoras": "Jugadoras",
