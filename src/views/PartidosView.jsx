@@ -7,6 +7,52 @@ import { Avatar, Fld, TeamBadge, inp, resolveTeamData } from "../lib/ui";
 import { ChannelFavicon } from "../lib/utils";
 import { evento as trackEv } from "../lib/track";
 
+// Dropdown single-select con buscador: para listados largos (equipos) donde
+// el <select> nativo obliga a scroll. Mantiene el valor como string del id.
+function SearchableSingleDropdown({options,value,onChange,placeholder,allLabel,searchPlaceholder,showLogo}){
+  const [open,setOpen]=useState(false);
+  const [q,setQ]=useState("");
+  const ref=useRef();
+  useEffect(()=>{
+    const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[]);
+  const selected=options.find(o=>o.id===value);
+  const label=selected?selected.nombre:allLabel;
+  const filtered=useMemo(()=>{
+    const nq=q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+    return nq?options.filter(o=>(o.nombre||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(nq)):options;
+  },[q,options]);
+  return(
+    <div ref={ref} style={{position:"relative",flex:"1 1 180px"}}>
+      <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:value?"#9333ea":"var(--fx-label)",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:value?700:400,height:"40px",boxSizing:"border-box"}}>
+        <span style={{overflow:"hidden",textOverflow:"ellipsis",flex:1}}>{label}</span>
+        <span style={{marginLeft:"auto",fontSize:"10px"}}>▼</span>
+      </div>
+      {open&&(
+        <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"260px",maxHeight:"340px",overflowY:"auto",padding:"8px 0"}}>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder={searchPlaceholder||placeholder}
+            style={{margin:"0 10px 6px",padding:"6px 10px",width:"calc(100% - 20px)",boxSizing:"border-box",border:"1px solid var(--fx-border)",borderRadius:"8px",fontSize:"12px",background:"var(--fx-card)",color:"var(--fx-text)",outline:"none"}}/>
+          <div onClick={()=>{onChange("");setOpen(false);setQ("");}} style={{padding:"7px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,borderBottom:"1px solid var(--fx-border2)"}}>
+            {allLabel}
+          </div>
+          {filtered.slice(0,200).map(o=>(
+            <div key={o.id} onClick={()=>{onChange(o.id);setOpen(false);setQ("");}}
+              style={{display:"flex",alignItems:"center",gap:"8px",padding:"7px 14px",cursor:"pointer",background:value===o.id?"var(--fx-amber-bg)":"transparent"}}
+              onMouseEnter={ev=>ev.currentTarget.style.background=value===o.id?"var(--fx-amber-bg)":"var(--fx-hover)"}
+              onMouseLeave={ev=>ev.currentTarget.style.background=value===o.id?"var(--fx-amber-bg)":"transparent"}>
+              {showLogo&&(o.escudo?<img loading="lazy" decoding="async" src={o.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>)}
+              <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:value===o.id?600:400,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{o.nombre}</span>
+            </div>
+          ))}
+          {filtered.length>200&&<div style={{padding:"6px 14px",fontSize:"11px",color:"var(--fx-muted2)"}}>Mostrando 200 de {filtered.length} · afina la búsqueda</div>}
+          {filtered.length===0&&<div style={{padding:"10px 14px",fontSize:"12px",color:"var(--fx-muted2)",textAlign:"center"}}>Sin resultados</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── PartidoForm ─────────────────────────────────────────── */
 // Fld definido fuera del componente para evitar que React desmonte/remonte
 // los inputs al redefiniria en cada render (causaba pérdida de foco al escribir).
@@ -1161,11 +1207,14 @@ function PartidosView({partidos,equipos,ligas,players,mvps,equiposNombres,openCl
           <option value="">{t("partidos.all_leagues")}</option>
           {ligasConPartidos.map(l=><option key={l.id_liga} value={l.id_liga}>{l.nombre}</option>)}
         </select>
-        <select value={filtroEquipo} onChange={e=>setFiltroEquipo(e.target.value)}
-          style={{flex:"1 1 180px",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:"var(--fx-label)",background:"var(--fx-card)",outline:"none"}}>
-          <option value="">{t("partidos.all_teams")}</option>
-          {equiposConPartidos.map(e=><option key={e.id_equipo} value={e.id_equipo}>{e.nombre}</option>)}
-        </select>
+        <SearchableSingleDropdown
+          options={equiposConPartidos.map(e=>({id:e.id_equipo,nombre:e.nombre,escudo:e.escudo}))}
+          value={filtroEquipo}
+          onChange={setFiltroEquipo}
+          allLabel={t("partidos.all_teams")}
+          searchPlaceholder="Buscar equipo…"
+          showLogo
+        />
         {hayLive&&<button onClick={()=>setSoloLive(v=>!v)} title="Ver solo partidos en juego" style={{border:soloLive?"1.5px solid #ef4444":"1.5px solid #fecaca",borderRadius:"10px",padding:"9px 14px",fontSize:"13px",fontWeight:700,cursor:"pointer",background:soloLive?"#ef4444":"var(--fx-red-bg)",color:soloLive?"#fff":"var(--fx-red-text)",display:"inline-flex",alignItems:"center",gap:"6px"}}><span style={{width:8,height:8,borderRadius:"50%",background:soloLive?"#fff":"#ef4444",display:"inline-block",boxShadow:soloLive?"none":"0 0 0 3px rgba(239,68,68,0.2)"}}/>🔴 Solo live</button>}
       </div>
 
