@@ -383,7 +383,7 @@ function countryFlagEmoji(nombrePais) {
 function FlagImg({ country }) {
   if (!country) return null;
   const norm = country.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
-  if (norm === "europa" || norm === "europe" || norm === "eu") return <img loading="lazy" decoding="async" src="https://flagcdn.com/20x15/eu.png" width={20} height={15} alt="Europa" title={country} style={{display:"inline-block",verticalAlign:"middle",borderRadius:"2px",flexShrink:0,marginRight:"4px"}}/>;
+  if (norm === "europa" || norm === "europe" || norm === "eu") return <img loading="lazy" decoding="async" src="https://flagcdn.com/20x15/eu.png" width={20} height={15} alt="Europa" title={country} style={{display:"inline-block",verticalAlign:"middle",borderRadius:"2px",flexShrink:0,marginRight:"4px",boxShadow:"0 0 0 1px rgba(100,116,139,0.35)"}}/>;
   if (norm === "mundo" || norm === "world" || norm === "international" || norm === "internacional") return <span title={country} style={{fontSize:"14px",lineHeight:1,marginRight:"4px",verticalAlign:"middle"}}>🌍</span>;
   if (norm === "americas" || norm === "america" || norm === "amerique") return <span title={country} style={{fontSize:"14px",lineHeight:1,marginRight:"4px",verticalAlign:"middle"}}>🌎</span>;
   if (norm.includes("afric")) return <span title={country} style={{fontSize:"14px",lineHeight:1,marginRight:"4px",verticalAlign:"middle"}}>🌍</span>;
@@ -391,7 +391,7 @@ function FlagImg({ country }) {
   const code = countryCode(country);
   if (!code) return null;
   return <img loading="lazy" decoding="async" src={`https://flagpedia.net/data/flags/w160/${code}.webp`} width={20} height={13} alt={country} title={country}
-    style={{display:"inline-block",verticalAlign:"middle",borderRadius:"2px",flexShrink:0,marginRight:"4px"}}/>;
+    style={{display:"inline-block",verticalAlign:"middle",borderRadius:"2px",flexShrink:0,marginRight:"4px",boxShadow:"0 0 0 1px rgba(100,116,139,0.35)"}}/>;
 }
 
 function MultiFlag({ countries, width=20, height=13 }) {
@@ -406,7 +406,7 @@ function MultiFlag({ countries, width=20, height=13 }) {
   const n=codes.length;
   const stripeW=width/n;
   return (
-    <span title={list.join(" / ")} style={{display:"inline-flex",width,height,borderRadius:"2px",overflow:"hidden",verticalAlign:"middle",flexShrink:0,marginRight:"4px"}}>
+    <span title={list.join(" / ")} style={{display:"inline-flex",width,height,borderRadius:"2px",overflow:"hidden",verticalAlign:"middle",flexShrink:0,marginRight:"4px",boxShadow:"0 0 0 1px rgba(100,116,139,0.35)"}}>
       {codes.map((code,i)=>(
         <span key={i} style={{width:stripeW,height,overflow:"hidden",position:"relative",flexShrink:0}}>
           <img loading="lazy" decoding="async" src={`https://flagpedia.net/data/flags/w160/${code}.webp`} alt={list[i]}
