@@ -185,36 +185,38 @@ const STATUS_OPTIONS = [
   {value:"extra",   label:"Extracomunitaria", icon:<span style={{marginRight:"4px"}}>🌍</span>},
 ];
 
-function StatusDropdown({filterStatus,setFilterStatus}){
+// Dropdown multi-select genérico con checkboxes. options: [{value,label,icon?}] o [string].
+function MultiDropdown({options,selected,setSelected,allLabel,nLabel,minWidth="180px"}){
   const [open,setOpen]=useState(false);
   const ref=useRef();
   useEffect(()=>{
     const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
     document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
   },[]);
-  const selected=STATUS_OPTIONS.find(o=>o.value===filterStatus);
-  const label=selected?<span style={{display:"flex",alignItems:"center"}}>{selected.icon}{selected.label}</span>:"Todas las categorías";
+  const opts=useMemo(()=>options.map(o=>typeof o==="string"?{value:o,label:o}:o),[options]);
+  const size=selected.size;
+  const label=size===0?allLabel:(nLabel?nLabel(size):`${size} seleccionados`);
   return(
-    <div className="bfdb-status-dropdown" ref={ref} style={{position:"relative",flexShrink:0}}>
-      <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:filterStatus?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:filterStatus?700:400,minWidth:"190px"}}>
+    <div ref={ref} style={{position:"relative",flexShrink:0}}>
+      <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:size>0?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:size>0?700:400,minWidth,height:"40px",boxSizing:"border-box"}}>
         {label}<span style={{marginLeft:"auto",fontSize:"10px"}}>▼</span>
       </div>
       {open&&(
-        <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"210px",padding:"8px 0"}}>
-          <div onClick={()=>{setFilterStatus("");setOpen(false);}} style={{padding:"8px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,borderBottom:"1px solid var(--fx-border2)"}}>
-            Todas las categorías
+        <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"220px",maxHeight:"340px",overflowY:"auto",padding:"8px 0"}}>
+          <div style={{display:"flex",borderBottom:"1px solid var(--fx-border2)"}}>
+            <div onClick={()=>setSelected(new Set(opts.map(o=>o.value)))} style={{flex:1,padding:"6px 14px",fontSize:"12px",color:"#9333ea",cursor:"pointer",fontWeight:600}}>✓ Seleccionar todo</div>
+            <div onClick={()=>setSelected(new Set())} style={{flex:1,padding:"6px 14px",fontSize:"12px",color:"var(--fx-muted2)",cursor:"pointer",fontWeight:600,textAlign:"right"}}>Limpiar</div>
           </div>
-          {STATUS_OPTIONS.map(o=>{
-            const active=filterStatus===o.value;
+          {opts.map(o=>{
+            const checked=selected.has(o.value);
             return(
-              <div key={o.value} onClick={()=>{setFilterStatus(o.value);setOpen(false);}}
-                style={{display:"flex",alignItems:"center",gap:"8px",padding:"9px 14px",cursor:"pointer",background:active?"var(--fx-amber-bg)":"transparent",fontWeight:active?700:400}}
-                onMouseEnter={e=>e.currentTarget.style.background=active?"var(--fx-amber-bg)":"var(--fx-hover)"}
-                onMouseLeave={e=>e.currentTarget.style.background=active?"var(--fx-amber-bg)":"transparent"}>
+              <label key={o.value} style={{display:"flex",alignItems:"center",gap:"8px",padding:"7px 14px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
+                onMouseEnter={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
+                onMouseLeave={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
+                <input type="checkbox" checked={checked} onChange={()=>setSelected(prev=>{const s=new Set(prev);checked?s.delete(o.value):s.add(o.value);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
+                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{o.label}</span>
                 {o.icon}
-                <span style={{fontSize:"13px",color:"var(--fx-text)"}}>{o.label}</span>
-                {active&&<span style={{marginLeft:"auto",color:"#9333ea"}}>✓</span>}
-              </div>
+              </label>
             );
           })}
         </div>
@@ -446,12 +448,12 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
   const t = useT();
   const _q=(()=>{try{return new URLSearchParams(window.location.search);}catch{return new URLSearchParams();}})();
   const [search,setSearch]         = useState(_q.get("q")||"");
-  const [filterPos,setFilterPos]   = useState(_q.get("pos")||"");
+  const [filterPos,setFilterPos]   = useState(()=>{const p=_q.get("pos");return p?new Set(p.split(",").filter(Boolean)):new Set();});
   const [filterNacs,setFilterNacs] = useState(()=>{const n=_q.get("nac");return n?new Set(n.split(",").filter(Boolean)):new Set();});
-  const [filterLiga,setFilterLiga] = useState(_q.get("liga")||"");
+  const [filterLiga,setFilterLiga] = useState(()=>{const l=_q.get("liga");return l?new Set(l.split(",").filter(Boolean)):new Set();});
   const [filterEquipos,setFilterEquipos] = useState(()=>{const e=_q.get("eq");return e?new Set(e.split(",").filter(Boolean)):new Set();});
   const [filterTemp,setFilterTemp] = useState(_q.get("temp")||"");
-  const [filterStatus,setFilterStatus] = useState(_q.get("status")||"");
+  const [filterStatus,setFilterStatus] = useState(()=>{const s=_q.get("status");return s?new Set(s.split(",").filter(Boolean)):new Set();});
   const [soloAgentes,setSoloAgentes] = useState(_q.get("agentes")==="1");
   const [selId,setSelId]           = useState(openPlayerId||null);
   const [shareMsg,setShareMsg]     = useState(false);
@@ -473,12 +475,12 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
     }
     const params=new URLSearchParams();
     if(search) params.set("q",search);
-    if(filterPos) params.set("pos",filterPos);
+    if(filterPos.size) params.set("pos",[...filterPos].join(","));
     if(filterNacs.size) params.set("nac",[...filterNacs].join(","));
-    if(filterLiga) params.set("liga",filterLiga);
+    if(filterLiga.size) params.set("liga",[...filterLiga].join(","));
     if(filterEquipos.size) params.set("eq",[...filterEquipos].join(","));
     if(filterTemp) params.set("temp",filterTemp);
-    if(filterStatus) params.set("status",filterStatus);
+    if(filterStatus.size) params.set("status",[...filterStatus].join(","));
     if(soloAgentes) params.set("agentes","1");
     const qs=params.toString();
     window.history.replaceState({},"",`/${seg}${qs?"?"+qs:""}`);
@@ -559,9 +561,9 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
     return players.filter(p=>{
       const seasons=p.seasons||[];
       // liga+temp: alguna temporada cumple ambos; solo una: any temp con ella
-      const matchLigaTemp = (!filterLiga && !filterTemp) || seasons.some(s=>{
+      const matchLigaTemp = (filterLiga.size===0 && !filterTemp) || seasons.some(s=>{
         const lig=ligaMap[s.id_liga]?.nombre;
-        return (!filterLiga||lig===filterLiga)&&(!filterTemp||s.temporada===filterTemp);
+        return (filterLiga.size===0||filterLiga.has(lig))&&(!filterTemp||s.temporada===filterTemp);
       });
       // Agente libre: jugó la temporada anterior, no tiene equipo esta, y no falleció
       const matchAgente = !soloAgentes || (
@@ -571,11 +573,11 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
       );
       const matchEquipos = filterEquipos.size===0 || seasons.some(s=>filterEquipos.has(s.id_equipo));
       return(!q||p.nombre?.toLowerCase().includes(q))
-        &&(!filterPos||p.posicion===filterPos||p.posicion2===filterPos)
+        &&(filterPos.size===0||filterPos.has(p.posicion)||filterPos.has(p.posicion2))
         &&(filterNacs.size===0||filterNacs.has(p.nacionalidad)||filterNacs.has(p.nacionalidad2))
         &&matchLigaTemp
         &&matchEquipos
-        &&(!filterStatus||playerStatus(p.nacionalidad,p.nacionalidad2)===filterStatus)
+        &&(filterStatus.size===0||filterStatus.has(playerStatus(p.nacionalidad,p.nacionalidad2)))
         &&matchAgente;
     }).sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"","es"));
   },[players,search,filterPos,filterNacs,filterLiga,filterEquipos,filterTemp,filterStatus,soloAgentes,seasonNow,seasonPrev,ligaMap,equipoMap]);
@@ -954,19 +956,13 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
       <div className="bfdb-filter-row" style={{display:"flex",gap:"8px",marginBottom:"8px",flexWrap:"wrap",alignItems:"stretch"}}>
         <input style={{flex:"1 1 200px",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 14px",fontSize:"13px",color:"var(--fx-text)",outline:"none",background:"var(--fx-card)",height:"40px",boxSizing:"border-box"}}
           placeholder={t("players.search")} value={search} onChange={e=>setSearch(e.target.value)}/>
-        <select style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterPos?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterPos?700:400}} value={filterPos} onChange={e=>setFilterPos(e.target.value)}>
-          <option value="">{t("players.filter.position")}</option>
-          {POSITIONS.map(p=><option key={p}>{p}</option>)}
-        </select>
-        <select style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterLiga?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterLiga?700:400}} value={filterLiga} onChange={e=>setFilterLiga(e.target.value)}>
-          <option value="">Liga</option>
-          {allLigasPlayer.map(l=><option key={l} value={l}>{l}</option>)}
-        </select>
+        <MultiDropdown options={POSITIONS} selected={filterPos} setSelected={setFilterPos} allLabel={t("players.filter.position")} nLabel={n=>`${n} posiciones`} minWidth="150px"/>
+        <MultiDropdown options={allLigasPlayer} selected={filterLiga} setSelected={setFilterLiga} allLabel="Liga" nLabel={n=>`${n} ligas`} minWidth="150px"/>
         <select style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterTemp?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterTemp?700:400}} value={filterTemp} onChange={e=>setFilterTemp(e.target.value)}>
           <option value="">{t("players.filter.season")}</option>
           {allTemps.map(t=><option key={t} value={t}>{fmtTemporada(t)}</option>)}
         </select>
-        <StatusDropdown filterStatus={filterStatus} setFilterStatus={setFilterStatus}/>
+        <MultiDropdown options={STATUS_OPTIONS} selected={filterStatus} setSelected={setFilterStatus} allLabel="Todas las categorías" nLabel={n=>`${n} categorías`} minWidth="190px"/>
         <NacDropdown allNacs={allNacs} filterNacs={filterNacs} setFilterNacs={setFilterNacs}/>
         <EquipoDropdown allEquiposOpts={allEquiposPlayer} filterEquipos={filterEquipos} setFilterEquipos={setFilterEquipos}/>
         <label title={seasonPrev&&seasonNow?`Jugadoras con equipo en ${seasonPrev} y sin equipo en ${seasonNow}`:""} style={{display:"flex",alignItems:"center",gap:"8px",border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:soloAgentes?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",whiteSpace:"nowrap",fontWeight:soloAgentes?700:400,height:"40px",boxSizing:"border-box"}}>
@@ -974,8 +970,8 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
           Agentes libres
         </label>
       </div>
-      {(filterPos||filterLiga||filterTemp||filterStatus||filterNacs.size>0||filterEquipos.size>0||soloAgentes)&&(
-        <button onClick={()=>{setFilterPos("");setFilterLiga("");setFilterTemp("");setFilterStatus("");setFilterNacs(new Set());setFilterEquipos(new Set());setSoloAgentes(false);}}
+      {(filterPos.size>0||filterLiga.size>0||filterTemp||filterStatus.size>0||filterNacs.size>0||filterEquipos.size>0||soloAgentes)&&(
+        <button onClick={()=>{setFilterPos(new Set());setFilterLiga(new Set());setFilterTemp("");setFilterStatus(new Set());setFilterNacs(new Set());setFilterEquipos(new Set());setSoloAgentes(false);}}
           style={{alignSelf:"flex-start",background:"var(--fx-hover)",color:"var(--fx-muted)",border:"1.5px solid var(--fx-border)",borderRadius:"20px",padding:"5px 14px",fontSize:"12px",fontWeight:700,cursor:"pointer",marginBottom:"4px"}}>
           ✕ Limpiar filtros
         </button>
