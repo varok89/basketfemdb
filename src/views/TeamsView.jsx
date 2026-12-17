@@ -1119,6 +1119,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
 
   return(
     <div className="bfdb-container" style={{maxWidth:"880px",margin:"0 auto",padding:"20px"}}>
+      <h1 style={{fontWeight:800,fontSize:"22px",color:"var(--fx-text)",margin:"0 0 12px"}}>🏟️ {t("tab.equipos")}</h1>
 
       <div style={{minHeight:"112px"}}>
       <div className="bfdb-filter-row" style={{display:"flex",gap:"8px",marginBottom:"14px",flexWrap:"wrap",alignItems:"stretch"}}>

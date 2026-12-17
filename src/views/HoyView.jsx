@@ -188,6 +188,7 @@ export default function HoyView({partidos,equipos,ligas,user,favoritos,onToggleF
   return(
     <div className="bfdb-container" style={{maxWidth:"880px",margin:"0 auto",padding:"16px"}}>
       <style>{`@keyframes bfdb-pulse{0%,100%{opacity:1}50%{opacity:.3}}`}</style>
+      <h1 style={{fontWeight:800,fontSize:"22px",color:"var(--fx-text)",margin:"0 0 12px"}}>📅 {t("tab.hoy")}</h1>
 
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:"var(--fx-card)",borderRadius:"12px",padding:"10px 12px",marginBottom:"12px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
         <button onClick={()=>nav(-1)} disabled={diaOffset<=-1} style={{background:"transparent",border:"1px solid var(--fx-border)",borderRadius:"50%",width:32,height:32,cursor:diaOffset<=-1?"not-allowed":"pointer",opacity:diaOffset<=-1?0.3:1,color:"var(--fx-text)",fontSize:"14px"}}>‹</button>
