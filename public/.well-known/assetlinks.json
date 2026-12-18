@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.labasketneta.twa",
+      "sha256_cert_fingerprints": [
+        "26:05:9D:4F:0D:06:42:46:32:70:1F:9C:3E:85:A3:E6:5C:89:F2:45:82:B3:70:39:FF:C1:FB:63:70:B6:C3:1C"
+      ]
+    }
+  }
+]
