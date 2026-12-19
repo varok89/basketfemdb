@@ -399,13 +399,13 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
               const box={width:52,height:52,borderRadius:"12px",background:"var(--fx-hover)",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",flexShrink:0};
               const item={display:"flex",flexDirection:"column",alignItems:"center",cursor:"pointer",width:"64px",gap:"5px"};
               const label={fontSize:"10px",color:"var(--fx-muted)",textAlign:"center",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",width:"100%",lineHeight:1.2};
-              const imgSt={maxWidth:"88%",maxHeight:"88%",objectFit:"contain"};
+              const imgSt={maxWidth:"88%",maxHeight:"88%",objectFit:"contain",background:"var(--fx-hover)"};
               return(<>
                 {favJugs.map(p=>(
                   <div key={"j"+p.id_jugadora} onClick={()=>onGoToPlayer(p.id_jugadora)} title={p.nombre} style={item}>
                     <div style={box}>
                       {p.foto
-                        ?<img loading="lazy" decoding="async" src={p.foto} alt="" style={{width:"100%",height:"100%",objectFit:"cover",filter:p.fecha_fallecimiento?"grayscale(60%)":"none"}}/>
+                        ?<img loading="lazy" decoding="async" src={p.foto} alt="" style={{width:"100%",height:"100%",objectFit:"cover",background:"var(--fx-hover)",filter:p.fecha_fallecimiento?"grayscale(60%)":"none"}}/>
                         :<span style={{fontSize:"20px",fontWeight:800,color:"var(--fx-brand)"}}>{(p.nombre||"?")[0]?.toUpperCase()}</span>}
                     </div>
                     <span style={label}>{p.nombre.split(" ").slice(-1)[0]}</span>
@@ -663,7 +663,7 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
       {(filtro==="todo"||filtro==="equipo")&&eqCards.map(({eq,comps,ultPartido,proxPartido,ultFichaje})=>(
         <div key={eq.id_equipo} style={{background:"var(--fx-card)",borderRadius:"16px",padding:"16px",border:"1px solid var(--fx-border)",marginBottom:"16px"}}>
           <div onClick={()=>onGoToTeam(eq.id_equipo)} style={{display:"flex",alignItems:"center",gap:"12px",cursor:"pointer",marginBottom:"12px"}}>
-            {eq.escudo?<img loading="lazy" decoding="async" src={eq.escudo} alt="" style={{width:44,height:44,objectFit:"contain"}}/>:<div style={{width:44,height:44,borderRadius:"10px",background:"var(--fx-hover)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px"}}>🏟️</div>}
+            {eq.escudo?<img loading="lazy" decoding="async" src={eq.escudo} alt="" style={{width:44,height:44,objectFit:"contain",background:"var(--fx-hover)",borderRadius:"8px"}}/>:<div style={{width:44,height:44,borderRadius:"10px",background:"var(--fx-hover)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"20px"}}>🏟️</div>}
             <div style={{flex:1}}>
               <div style={{fontWeight:800,fontSize:"16px",color:"var(--fx-text)"}}>{eq.nombre}</div>
               <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginTop:"4px"}}>
@@ -713,7 +713,7 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
               {clasi.slice(0,16).map((r,i)=>{const eq=equipoMap[r.id];return(
                 <div key={r.id} style={{display:"flex",alignItems:"center",gap:"6px",padding:"3px 4px",fontSize:"11px"}}>
                   <span style={{width:"16px",fontWeight:700,color:"var(--fx-muted2)",textAlign:"right"}}>{i+1}</span>
-                  {eq?.escudo?<img loading="lazy" decoding="async" src={eq.escudo} alt="" title={eq.nombre} style={{width:16,height:16,objectFit:"contain"}}/>:<span style={{width:16,textAlign:"center",fontSize:"8px"}}>•</span>}
+                  {eq?.escudo?<img loading="lazy" decoding="async" src={eq.escudo} alt="" title={eq.nombre} style={{width:16,height:16,objectFit:"contain",background:"var(--fx-hover)",borderRadius:"3px"}}/>:<span style={{width:16,textAlign:"center",fontSize:"8px"}}>•</span>}
                   <span style={{fontWeight:700,color:"#16a34a",width:"24px",textAlign:"center"}}>{r.v}</span>
                   <span style={{fontWeight:700,color:"#ef4444",width:"24px",textAlign:"center"}}>{r.d}</span>
                 </div>

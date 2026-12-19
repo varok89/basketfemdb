@@ -517,7 +517,7 @@ function Avatar({photo,name,size=48,fontSize=18,fallecida=false,onPhotoClick=nul
   // onPhotoClick es opt-in: solo se activa el cursor/clic donde se pase explícitamente
   // (ficha individual de jugadora/entrenador), no en miniaturas de listados/búsqueda.
   const clickProps=onPhotoClick&&photo?{onClick:()=>onPhotoClick(photo),style:{cursor:"pointer"}}:{};
-  if(photo) return <div {...clickProps} style={{...clickProps.style,position:"relative",display:"inline-flex",flexShrink:0}}><img loading="lazy" decoding="async" src={photo} alt={name} style={{width:size,height:size,borderRadius:"50%",objectFit:"cover",flexShrink:0,border:"2px solid #e2e8f0",filter:fallecida?"grayscale(60%)":"none"}} onError={handleError}/>{ribbon}</div>;
+  if(photo) return <div {...clickProps} style={{...clickProps.style,position:"relative",display:"inline-flex",flexShrink:0}}><img loading="lazy" decoding="async" src={photo} alt={name} style={{width:size,height:size,borderRadius:"50%",objectFit:"cover",flexShrink:0,border:"2px solid var(--fx-border)",background:"var(--fx-hover)",filter:fallecida?"grayscale(60%)":"none"}} onError={handleError}/>{ribbon}</div>;
   return <div style={{position:"relative",display:"inline-flex",flexShrink:0}}><div style={{width:size,height:size,borderRadius:"50%",background:"linear-gradient(135deg,#9333ea,#c084fc)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,color:"#fff",fontWeight:800,fontSize,letterSpacing:"-0.5px"}}>{ini}</div>{ribbon}</div>;
 }
 

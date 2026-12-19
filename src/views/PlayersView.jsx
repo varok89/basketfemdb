@@ -313,7 +313,7 @@ function EquipoDropdown({allEquiposOpts,filterEquipos,setFilterEquipos}){
                 onMouseLeave={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
                 <input type="checkbox" checked={checked} onChange={()=>setFilterEquipos(prev=>{const s=new Set(prev);checked?s.delete(e.id_equipo):s.add(e.id_equipo);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
                 <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.nombre}</span>
-                {e.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>}
+                {e.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0,background:"var(--fx-hover)",borderRadius:"3px"}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>}
               </label>
             );
           })}
@@ -378,9 +378,9 @@ function StatsJugadora({idJugadora,equipos,ligas,equiposNombres,onOpenPartido}){
     const e=tData(idEq,temp);
     return(
       <div key={idEq} style={{display:"flex",flexDirection:"column",gap:"12px",borderLeft:varios?"3px solid #ddd6fe":"none",paddingLeft:varios?"12px":"0"}}>
-        {varios&&(<div style={{display:"flex",alignItems:"center",gap:"8px"}}>{e&&e.escudo&&<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:26,height:26,objectFit:"contain"}}/>}<span style={{fontWeight:800,fontSize:"15px",color:"var(--fx-text)"}}>{e.nombre}</span></div>)}
+        {varios&&(<div style={{display:"flex",alignItems:"center",gap:"8px"}}>{e&&e.escudo&&<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:26,height:26,objectFit:"contain",background:"var(--fx-hover)",borderRadius:"4px"}}/>}<span style={{fontWeight:800,fontSize:"15px",color:"var(--fx-text)"}}>{e.nombre}</span></div>)}
         <div style={{background:"var(--fx-card)",borderRadius:"18px",padding:"18px",boxShadow:"0 1px 6px rgba(0,0,0,0.07)"}}>
-          <div style={{fontSize:"12px",fontWeight:700,color:"#9333ea",marginBottom:"12px",display:"flex",alignItems:"center",gap:"6px"}}>{!varios&&e&&e.escudo&&<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:18,height:18,objectFit:"contain"}}/>}{t("players.avgs")} · {temp}{!varios?` · ${e.nombre}`:""}</div>
+          <div style={{fontSize:"12px",fontWeight:700,color:"#9333ea",marginBottom:"12px",display:"flex",alignItems:"center",gap:"6px"}}>{!varios&&e&&e.escudo&&<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:18,height:18,objectFit:"contain",background:"var(--fx-hover)",borderRadius:"3px"}}/>}{t("players.avgs")} · {temp}{!varios?` · ${e.nombre}`:""}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(58px,1fr))",gap:"8px"}}>
             {cards.map(([l,v])=>(<div key={l} style={{textAlign:"center",background:"var(--fx-lila-bg)",borderRadius:"12px",padding:"10px 4px"}}><div style={{fontSize:"18px",fontWeight:800,color:"var(--fx-text)"}}>{v}</div><div style={{fontSize:"10px",color:"var(--fx-muted2)",fontWeight:600}}>{l}</div></div>))}
           </div>
@@ -994,7 +994,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
             const e=equipoMap[id];
             return(
               <span key={id} style={{background:"var(--fx-lila-bg)",border:"1.5px solid var(--fx-lila-border)",color:"#9333ea",fontSize:"11px",fontWeight:700,padding:"2px 8px",borderRadius:"20px",display:"inline-flex",alignItems:"center",gap:"4px"}}>
-                {e?.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"14px",height:"14px",objectFit:"contain"}}/>:null}
+                {e?.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"14px",height:"14px",objectFit:"contain",background:"var(--fx-hover)",borderRadius:"3px"}}/>:null}
                 {e?.nombre||id}
                 <span onClick={()=>setFilterEquipos(prev=>{const s=new Set(prev);s.delete(id);return s;})} style={{cursor:"pointer",opacity:0.7,marginLeft:"2px"}}>✕</span>
               </span>
