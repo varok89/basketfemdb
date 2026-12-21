@@ -498,9 +498,13 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
   useEffect(()=>{setFtab("carrera");},[selId]);
   const photoRef = useRef();
 
+  const clearingSelfRef = useRef(false);
   useEffect(()=>{
-    if(openPlayerId){setSelId(openPlayerId);onClearPlayer();}
-    else if(openPlayerId===null) setSelId(null);  // popstate: URL volvió a /jugadoras → cerrar ficha
+    if(openPlayerId){setSelId(openPlayerId);clearingSelfRef.current=true;onClearPlayer();}
+    else if(openPlayerId===null){
+      if(clearingSelfRef.current){clearingSelfRef.current=false;return;}
+      setSelId(null);  // popstate: URL volvió a /jugadoras → cerrar ficha
+    }
   },[openPlayerId]);
 
   // Lazy load carrera completa cuando se abre una jugadora (la carga inicial solo tiene la última temporada).
