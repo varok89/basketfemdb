@@ -5,6 +5,27 @@ import { inject } from '@vercel/analytics';
 import * as Sentry from '@sentry/react';
 import './styles/app.css';
 
+// Google Translate / otras extensiones mueven nodos del DOM a un wrapper <font>,
+// y React 18 lanza NotFoundError al unmount. Envolvemos removeChild/insertBefore
+// para tragarnos ese caso concreto sin romper el tree. Patrón probado en prod.
+if (typeof Node !== 'undefined') {
+  const _removeChild = Node.prototype.removeChild;
+  Node.prototype.removeChild = function (child) {
+    if (child.parentNode !== this) {
+      if (child.parentNode) return child.parentNode.removeChild(child);
+      return child;
+    }
+    return _removeChild.call(this, child);
+  };
+  const _insertBefore = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function (newNode, referenceNode) {
+    if (referenceNode && referenceNode.parentNode !== this) {
+      return this.appendChild(newNode);
+    }
+    return _insertBefore.call(this, newNode, referenceNode);
+  };
+}
+
 if (window.location.hostname !== 'localhost') {
   Sentry.init({
     dsn: 'https://e3f3c0ec5b9bfaa8e245b07d9b6ba430@o4512051062374400.ingest.de.sentry.io/4512051072204880',
@@ -23,6 +44,8 @@ if (window.location.hostname !== 'localhost') {
       /chrome\.runtime/i,
       /Extension context invalidated/i,
       /ResizeObserver loop/i,
+      /removeChild.*not a child of this node/i,
+      /insertBefore.*not a child of this node/i,
     ],
     denyUrls: [
       /^chrome-extension:\/\//i,
