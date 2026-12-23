@@ -63,6 +63,16 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
   // ── Jugadoras huérfanas creadas desde boxscore (fusionar) ──
   var [huerfanas,setHuerfanas]=useState([]);
   var [huerfTodas,setHuerfTodas]=useState(false); // false = últimos 30d; true = todas
+  // ── Boxscores ambiguos (2+ candidatos globales) ──
+  var [bsAmbigCount,setBsAmbigCount]=useState(0);
+  useEffect(function(){
+    if(!isAdmin)return;
+    (async function(){
+      var {data}=await supabase.from("v_boxscore_ambiguas").select("bs_id");
+      var s=new Set((data||[]).map(r=>r.bs_id));
+      setBsAmbigCount(s.size);
+    })();
+  },[isAdmin]);
   useEffect(function(){
     if(!isAdmin||tab!=="fusionar-jug")return;
     (async function(){
@@ -1361,6 +1371,7 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
       {key:"genius",label:"🔗 Genius Match",count:0},
       {key:"scrapers-custom",label:"🔧 Scrapers custom",count:0},
       {key:"fusionar-jug",label:"🤖 Jugadoras auto",count:huerfanas.length},
+      {key:"boxscore-ambig",label:"🧩 Boxscores ambiguos",count:bsAmbigCount},
     ]},{title:"🩺 Ops",items:[
       {key:"estado",label:"Estado sistema",count:0},
       {key:"auto-saneo",label:"🤖 Auto-saneo",count:0},
@@ -1663,6 +1674,7 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
           {tab==="genius"&&<GeniusMatchTab ligas={ligas} equipos={equipos} setEquipos={setEquipos} setLigas={setLigas}/>}
           {tab==="scrapers-custom"&&<ScrapersCustomTab ligas={ligas}/>}
           {tab==="fusionar-jug"&&<FusionarJugadorasTab huerfanas={huerfanas} setHuerfanas={setHuerfanas} players={players} equipos={equipos} ligas={ligas} huerfTodas={huerfTodas} setHuerfTodas={setHuerfTodas}/>}
+          {tab==="boxscore-ambig"&&<BoxscoreAmbiguasTab setBsAmbigCount={setBsAmbigCount}/>}
           {tab==="lleno_fiba"&&(
             <div style={{padding:"4px"}}>
               <p style={{color: "var(--fx-muted)",fontSize:"13px",marginBottom:"14px"}}>
@@ -3569,6 +3581,99 @@ function FusionarJugadorasTab({huerfanas,setHuerfanas,players,equipos,ligas,huer
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function BoxscoreAmbiguasTab({setBsAmbigCount}){
+  var [rows,setRows]=useState([]);
+  var [loading,setLoading]=useState(true);
+  var [busy,setBusy]=useState(null); // bs_id en curso
+  var [msg,setMsg]=useState("");
+  var [q,setQ]=useState("");
+
+  async function cargar(){
+    setLoading(true);
+    var {data,error}=await supabase.from("v_boxscore_ambiguas").select("*").limit(5000);
+    if(error){setMsg("❌ "+error.message);setLoading(false);return;}
+    // Agrupa por bs_id
+    var g={};
+    (data||[]).forEach(r=>{
+      if(!g[r.bs_id])g[r.bs_id]={bs_id:r.bs_id,nom_acta:r.nom_acta,equipo_nombre:r.equipo_nombre,liga_nombre:r.liga_nombre,temporada:r.temporada,fecha:r.fecha,fuente:r.fuente,dorsal:r.dorsal,puntos:r.puntos,n_cand:r.n_cand,cands:[]};
+      g[r.bs_id].cands.push({id:r.cand_id,nombre:r.cand_nombre,foto:r.cand_foto,altura_cm:r.altura_cm,posicion:r.posicion,nacionalidad:r.nacionalidad,fecha_nac:r.fecha_nac});
+    });
+    var arr=Object.values(g).sort((a,b)=>a.n_cand-b.n_cand||(a.fecha<b.fecha?1:-1));
+    setRows(arr);
+    setBsAmbigCount&&setBsAmbigCount(arr.length);
+    setLoading(false);
+  }
+  useEffect(()=>{cargar();},[]);
+
+  async function asignar(r,cand){
+    setBusy(r.bs_id);setMsg("");
+    try{
+      var {error}=await supabase.from("partido_boxscore").update({id_jugadora:cand.id}).eq("id",r.bs_id);
+      if(error)throw error;
+      setRows(prev=>prev.filter(x=>x.bs_id!==r.bs_id));
+      setBsAmbigCount&&setBsAmbigCount(prev=>Math.max(0,prev-1));
+      setMsg("✅ "+r.nom_acta+" → "+cand.nombre);
+    }catch(e){setMsg("❌ "+e.message);}
+    setBusy(null);
+  }
+  async function descartar(r){
+    // Descartar = marcar como "ninguno coincide": no se puede borrar id_jugadora (ya es NULL),
+    // así que solo la quitamos de la vista local. Volverá a aparecer tras refresh.
+    // Para persistencia habría que crear tabla de descartes; de momento sólo UX.
+    setRows(prev=>prev.filter(x=>x.bs_id!==r.bs_id));
+  }
+
+  var filt=useMemo(()=>{
+    if(!q.trim())return rows;
+    var nq=q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+    return rows.filter(r=>(r.nom_acta+" "+r.equipo_nombre+" "+r.liga_nombre).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(nq));
+  },[q,rows]);
+
+  return (
+    <div>
+      <p style={{color:"var(--fx-muted)",fontSize:"13px",marginBottom:"10px"}}>
+        Filas de boxscore sin ficha enlazada cuyos nombres encajan con <b>2 o más jugadoras</b> distintas en BD. Elige cuál es la correcta, o descarta si ninguna lo es (no se podrá enlazar y seguirá como huérfana).
+      </p>
+      {msg&&<div style={{padding:"8px 12px",marginBottom:"10px",borderRadius:"8px",background:"var(--fx-hover)",fontSize:"12px"}}>{msg}</div>}
+      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Filtrar por nombre, equipo o liga…" style={{width:"100%",padding:"8px 10px",borderRadius:"8px",border:"1.5px solid var(--fx-border)",fontSize:"12px",boxSizing:"border-box",marginBottom:"10px"}}/>
+      <div style={{fontSize:"11px",color:"var(--fx-muted2)",marginBottom:"8px"}}>
+        {loading?"Cargando…":(filt.length+" ambiguas"+(rows.length!==filt.length?" (de "+rows.length+")":""))}
+      </div>
+      {!loading&&filt.length===0&&<div style={{padding:"20px",textAlign:"center",color:"var(--fx-muted2)",fontSize:"13px"}}>Ninguna ambigua pendiente 🎉</div>}
+      <div style={{display:"flex",flexDirection:"column",gap:"10px"}}>
+        {filt.map(r=>(
+          <div key={r.bs_id} style={{background:"var(--fx-card)",border:"1px solid var(--fx-border)",borderRadius:"10px",padding:"10px"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"8px",gap:"8px",flexWrap:"wrap"}}>
+              <div>
+                <div style={{fontWeight:700,fontSize:"13px",color:"var(--fx-text)"}}>{r.nom_acta} <span style={{fontSize:"10px",fontWeight:500,color:"var(--fx-muted)"}}>· dorsal {r.dorsal||"—"} · {r.puntos==null?"—":r.puntos+" pts"}</span></div>
+                <div style={{fontSize:"11px",color:"var(--fx-muted2)"}}>{r.equipo_nombre||"?"} · {r.liga_nombre||"?"} · {r.temporada||""} · {r.fecha||""} · <i>{r.fuente}</i></div>
+              </div>
+              <button onClick={()=>descartar(r)} disabled={busy===r.bs_id} style={{background:"transparent",border:"1px solid var(--fx-border)",borderRadius:"6px",padding:"4px 10px",fontSize:"10px",cursor:"pointer",color:"var(--fx-muted)"}}>Descartar</button>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:"6px"}}>
+              {r.cands.map(c=>(
+                <button key={c.id} onClick={()=>asignar(r,c)} disabled={busy===r.bs_id} style={{display:"flex",alignItems:"center",gap:"8px",background:"var(--fx-hover)",border:"1.5px solid var(--fx-border)",borderRadius:"8px",padding:"6px 8px",textAlign:"left",cursor:busy===r.bs_id?"wait":"pointer"}}>
+                  {c.foto?<img loading="lazy" src={c.foto} alt="" style={{width:"32px",height:"32px",borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:"32px",height:"32px",borderRadius:"50%",background:"var(--fx-border)"}}/>}
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:"12px",fontWeight:700,color:"var(--fx-text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.nombre}</div>
+                    <div style={{fontSize:"10px",color:"var(--fx-muted2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                      {c.id}
+                      {c.nacionalidad?" · "+c.nacionalidad:""}
+                      {c.fecha_nac?" · "+c.fecha_nac:""}
+                      {c.posicion?" · "+c.posicion:""}
+                      {c.altura_cm?" · "+c.altura_cm+"cm":""}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
