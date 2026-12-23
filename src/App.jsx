@@ -5,6 +5,7 @@ import { LOGROS, LOGROS_BY_SLUG, CATEGORIAS, initLogros, registrarEvento, onLogr
 import { trackPageview, setTrackContext, trackEvento, evento as trackEv } from "./lib/track";
 import { AVATAR_PRESETS, UserAvatar } from "./lib/avatar";
 import { useT, useLang, setLang, locale } from "./lib/i18n";
+import { navIcon, Icon } from "./lib/icons";
 
 // Hook a11y para dropdowns/popovers: Escape cierra, Tab hace focus trap,
 // al abrir mueve foco al primer elemento del panel y al cerrar lo devuelve
@@ -1965,7 +1966,7 @@ export default function App(){
     return()=>window.removeEventListener("popstate",onPopState);
   },[]);
 
-  const TABS=[["hoy","📅",t("tab.hoy")],["home","✍️",t("tab.home")],...(user?[["favoritos","⭐",t("tab.favoritos")]]:[]),["jugadoras","👩‍🏀",t("tab.jugadoras")],["equipos","🏟️",t("tab.equipos")],["ligas","🏆",t("tab.ligas")],["cuerpo_tecnico","📋",t("tab.cuerpo_tecnico")],["ranking_fiba","🌐",t("tab.ranking_fiba")],["partidos","📺",t("tab.partidos")],["comparar","⚖️",t("tab.comparar")],["quiniela","🎯",t("tab.quiniela")]];
+  const TABS=[["hoy",t("tab.hoy")],["home",t("tab.home")],...(user?[["favoritos",t("tab.favoritos")]]:[]),["jugadoras",t("tab.jugadoras")],["equipos",t("tab.equipos")],["ligas",t("tab.ligas")],["cuerpo_tecnico",t("tab.cuerpo_tecnico")],["ranking_fiba",t("tab.ranking_fiba")],["partidos",t("tab.partidos")],["comparar",t("tab.comparar")],["quiniela",t("tab.quiniela")]];
 
   // Alertas rápidas de calidad de datos (solo admin, sobre datos ya cargados)
   const calidadAlertas=useMemo(()=>{
@@ -2032,24 +2033,26 @@ export default function App(){
         <div className="bfdb-header-inner" style={{maxWidth:"880px",margin:"0 auto",display:"flex",alignItems:"center",gap:"8px",height:"56px"}}>
           {/* ☰ Hamburguesa */}
           <div style={{position:"relative",flexShrink:0}}>
-            <button type="button" onClick={()=>setMenuOpen(!menuOpen)} aria-label={t("header.menu")||"Menú"} aria-expanded={menuOpen} aria-haspopup="menu" style={{background:menuOpen?"rgba(147,51,234,0.2)":"transparent",color:"#f1f5f9",border:"none",borderRadius:"10px",padding:"7px 10px",cursor:"pointer",fontSize:"20px",lineHeight:1}}><span aria-hidden="true">☰</span></button>
+            <button type="button" onClick={()=>setMenuOpen(!menuOpen)} aria-label={t("header.menu")||"Menú"} aria-expanded={menuOpen} aria-haspopup="menu" style={{background:menuOpen?"rgba(147,51,234,0.2)":"transparent",color:"#f1f5f9",border:"none",borderRadius:"10px",padding:"7px 10px",cursor:"pointer",lineHeight:0,display:"flex",alignItems:"center"}}><Icon name="menu" size={20} aria-hidden="true"/></button>
             {menuOpen&&<><div onClick={()=>setMenuOpen(false)} style={{position:"fixed",inset:0,zIndex:98}}/>
             <nav ref={menuPanelRef} aria-label={t("header.menu")||"Menú principal"} style={{position:"absolute",top:"calc(100% + 4px)",left:0,background:"#1e293b",borderRadius:"12px",padding:"8px",boxShadow:"0 10px 40px rgba(0,0,0,0.5)",zIndex:99,border:"1px solid #334155",minWidth:"220px"}}>
-              {TABS.map(([id,icon,label])=>(
+              {TABS.map(([id,label])=>{
+                const IconC=navIcon(id);
+                return (
                 <button key={id} onClick={()=>{setTab(id);setMenuOpen(false);const seg=id==='cuerpo_tecnico'?'coaches':id;window.history.pushState({},"",`/${seg}`);applyUrlState(`/${seg}`);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:tab===id?"#9333ea":"transparent",color:tab===id?"#fff":"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer",textAlign:"left"}}>
-                  <span style={{fontSize:"16px"}}>{icon}</span>{label}
-                </button>
-              ))}
+                  {IconC&&<IconC size={16} aria-hidden="true"/>}{label}
+                </button>);
+              })}
               <div style={{height:"1px",background:"#334155",margin:"6px 0"}}/>
               {isAdmin&&<button onClick={()=>{setShowCalidad(true);setMenuOpen(false);}} title={calidadAlertas?`${calidadAlertas.foto} sin foto · ${calidadAlertas.nac} sin nacionalidad · ${calidadAlertas.esc} escudos rotos`:""} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
-                <span style={{fontSize:"16px"}}>🩺</span>{t("menu.calidad")}
+                <Icon name="calidad" size={16} aria-hidden="true"/>{t("menu.calidad")}
                 {calidadAlertas&&calidadAlertas.total>0&&<span style={{marginLeft:"auto",background:"#ef4444",color:"#fff",borderRadius:"10px",padding:"1px 7px",fontSize:"10px",fontWeight:800}}>{calidadAlertas.total>999?"999+":calidadAlertas.total}</span>}
               </button>}
               {isAdmin&&<button onClick={()=>{setShowAnalytics(true);setMenuOpen(false);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
-                <span style={{fontSize:"16px"}}>📊</span>{t("menu.analytics")}
+                <Icon name="analytics" size={16} aria-hidden="true"/>{t("menu.analytics")}
               </button>}
               <button onClick={()=>{setShowLanding(true);setMenuOpen(false);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
-                <span style={{fontSize:"16px"}}>ℹ️</span>{t("menu.info")}
+                <Icon name="info" size={16} aria-hidden="true"/>{t("menu.info")}
               </button>
               <button onClick={()=>{setLang(lang==="es"?"en":"es");setMenuOpen(false);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
                 <span style={{fontSize:"16px"}}>{lang==="es"?"🇬🇧":"🇪🇸"}</span>{t("lang.switch_to_other")}
@@ -2058,11 +2061,11 @@ export default function App(){
           </div>
 
           {/* 🔄 Recargar */}
-          <button type="button" onClick={()=>loadAll(true)} aria-label={t("header.reload")} title={t("header.reload")} style={{background:"transparent",color:"var(--fx-muted2)",border:"none",borderRadius:"10px",padding:"7px 10px",cursor:"pointer",fontSize:"16px",flexShrink:0}}><span aria-hidden="true">🔄</span></button>
+          <button type="button" onClick={()=>loadAll(true)} aria-label={t("header.reload")} title={t("header.reload")} style={{background:"transparent",color:"var(--fx-muted2)",border:"none",borderRadius:"10px",padding:"7px 10px",cursor:"pointer",flexShrink:0,display:"flex",alignItems:"center",lineHeight:0}}><Icon name="reload" size={18} aria-hidden="true"/></button>
 
           {/* 🔔 Notificaciones */}
           {user&&<div style={{position:"relative",flexShrink:0}}>
-            <button type="button" onClick={()=>{setShowNotifs(!showNotifs);if(!showNotifs)markRead();}} aria-label={t("header.notif_title")+(notifCount>0?` (${notifCount})`:"")} aria-expanded={showNotifs} aria-haspopup="menu" style={{background:"transparent",color:notifCount>0?"#f59e0b":"#94a3b8",border:"none",borderRadius:"10px",padding:"7px 10px",cursor:"pointer",fontSize:"16px",position:"relative"}}><span aria-hidden="true">🔔</span>{notifCount>0&&<span aria-hidden="true" style={{position:"absolute",top:"2px",right:"4px",background:"#ef4444",color:"#fff",fontSize:"9px",fontWeight:800,borderRadius:"50%",width:"16px",height:"16px",display:"flex",alignItems:"center",justifyContent:"center"}}>{notifCount>9?"9+":notifCount}</span>}</button>
+            <button type="button" onClick={()=>{setShowNotifs(!showNotifs);if(!showNotifs)markRead();}} aria-label={t("header.notif_title")+(notifCount>0?` (${notifCount})`:"")} aria-expanded={showNotifs} aria-haspopup="menu" style={{background:"transparent",color:notifCount>0?"#f59e0b":"#94a3b8",border:"none",borderRadius:"10px",padding:"7px 10px",cursor:"pointer",position:"relative",display:"flex",alignItems:"center",lineHeight:0}}><Icon name="bell" size={18} aria-hidden="true"/>{notifCount>0&&<span aria-hidden="true" style={{position:"absolute",top:"2px",right:"4px",background:"#ef4444",color:"#fff",fontSize:"9px",fontWeight:800,borderRadius:"50%",width:"16px",height:"16px",display:"flex",alignItems:"center",justifyContent:"center"}}>{notifCount>9?"9+":notifCount}</span>}</button>
             {showNotifs&&<><div onClick={()=>setShowNotifs(false)} style={{position:"fixed",inset:0,zIndex:99}}/><div ref={notifsPanelRef} role="dialog" aria-label={t("header.notif_title")} style={{position:"absolute",left:0,top:"calc(100% + 8px)",background:"#1e293b",borderRadius:"12px",padding:"12px",boxShadow:"0 10px 40px rgba(0,0,0,0.5)",zIndex:100,width:"300px",maxHeight:"400px",overflowY:"auto",border:"1px solid #334155"}}>
               <div style={{fontWeight:800,fontSize:"14px",color:"#f1f5f9",marginBottom:"8px"}}>{t("header.notif_title")}</div>
               {notificaciones.length===0&&<div style={{fontSize:"12px",color:"var(--fx-muted)",padding:"16px 0",textAlign:"center"}}>{t("header.notif_empty")}</div>}
