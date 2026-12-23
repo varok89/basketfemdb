@@ -3632,10 +3632,15 @@ function BoxscoreAmbiguasTab({setBsAmbigCount}){
     setBusy(null);
   }
   async function descartar(r){
-    // Descartar = marcar como "ninguno coincide": no se puede borrar id_jugadora (ya es NULL),
-    // así que solo la quitamos de la vista local. Volverá a aparecer tras refresh.
-    // Para persistencia habría que crear tabla de descartes; de momento sólo UX.
-    setRows(prev=>prev.filter(x=>x.bs_id!==r.bs_id));
+    setBusy(r.bs_id);setMsg("");
+    try{
+      var {error}=await supabase.from("boxscore_ambiguas_descartadas").upsert({bs_id:r.bs_id});
+      if(error)throw error;
+      setRows(prev=>prev.filter(x=>x.bs_id!==r.bs_id));
+      setBsAmbigCount&&setBsAmbigCount(prev=>Math.max(0,prev-1));
+      setMsg("🚫 Descartada: "+r.nom_acta);
+    }catch(e){setMsg("❌ "+e.message);}
+    setBusy(null);
   }
 
   var filt=useMemo(()=>{
@@ -3655,7 +3660,7 @@ function BoxscoreAmbiguasTab({setBsAmbigCount}){
         {loading?"Cargando…":(filt.length+" ambiguas"+(rows.length!==filt.length?" (de "+rows.length+")":""))}
       </div>
       {!loading&&filt.length===0&&<div style={{padding:"20px",textAlign:"center",color:"var(--fx-muted2)",fontSize:"13px"}}>Ninguna ambigua pendiente 🎉</div>}
-      <div style={{display:"flex",flexDirection:"column",gap:"10px"}}>
+      <div style={{display:"flex",flexDirection:"column",gap:"10px",paddingBottom:"40px"}}>
         {filt.map(r=>(
           <div key={r.bs_id} style={{background:"var(--fx-card)",border:"1px solid var(--fx-border)",borderRadius:"10px",padding:"10px"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"8px",gap:"8px",flexWrap:"wrap"}}>
