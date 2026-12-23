@@ -1354,24 +1354,30 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
   var CAL_GROUPS=[
     {title:"📇 Fichas",items:[
       {key:"incompletas",label:"Incompletas",count:incompletasTotal},
-      {key:"duplicados_nombre",label:"Duplicados nombre",count:totalNameDupes},
       {key:"nacionalidades",label:"Nacionalidades",count:nacInfo.sinBandera.length+nacInfo.nacDup.length},
-      ...(isAdmin?[{key:"lleno_fiba",label:"Rellenar desde FIBA",count:llenoResults?.conDiff?.length||0}]:[]),
+    ]},
+    {title:"🔀 Fusionar / resolver",items:[
+      {key:"duplicados_nombre",label:"Duplicados nombre",count:totalNameDupes},
+      ...(isAdmin?[
+        {key:"duplicadas",label:"Temporadas duplicadas",count:(duplicadas||[]).length},
+        {key:"fusionar-jug",label:"🤖 Jugadoras auto",count:huerfanas.length},
+        {key:"boxscore-ambig",label:"🧩 Boxscores ambiguos",count:bsAmbigCount},
+      ]:[]),
     ]},
     {title:"🎬 Fotos & escudos",items:[
       {key:"fotos",label:"Placeholders",count:fotosPlaceholder.jug.length+fotosPlaceholder.tec.length},
       {key:"escudos_rotos",label:"Escudos rotos",count:brokenInfo.broken.length},
-      ...(isAdmin?[{key:"fotos_fiba",label:"Fotos → FIBA",count:fibaResults?.altos?.length||0}]:[]),
     ]},
-    ...(isAdmin?[{title:"🛠 Alta masiva",items:[
-      {key:"scraper",label:"Scraper FIBA",count:0},
+    ...(isAdmin?[{title:"🧬 Enriquecer",items:[
+      {key:"lleno_fiba",label:"Rellenar desde FIBA",count:llenoResults?.conDiff?.length||0},
+      {key:"fotos_fiba",label:"Fotos → FIBA",count:fibaResults?.altos?.length||0},
       {key:"feb-fichas",label:"Rellenar desde FEB",count:febPend||0},
       {key:"carreras",label:"🎓 Carreras jugadoras",count:0},
-      {key:"lotes",label:"Alta por lotes",count:0},
       {key:"genius",label:"🔗 Genius Match",count:0},
+    ]},{title:"🛠 Scraping",items:[
+      {key:"scraper",label:"Scraper FIBA",count:0},
+      {key:"lotes",label:"Alta por lotes",count:0},
       {key:"scrapers-custom",label:"🔧 Scrapers custom",count:0},
-      {key:"fusionar-jug",label:"🤖 Jugadoras auto",count:huerfanas.length},
-      {key:"boxscore-ambig",label:"🧩 Boxscores ambiguos",count:bsAmbigCount},
     ]},{title:"🩺 Ops",items:[
       {key:"estado",label:"Estado sistema",count:0},
       {key:"auto-saneo",label:"🤖 Auto-saneo",count:0},
@@ -1951,7 +1957,11 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
               })()}
             </div>
           )}
-          {tab==="duplicadas"&&((duplicadas||[]).length===0?
+          {tab==="duplicadas"&&(<>
+            <p style={{color:"var(--fx-muted)",fontSize:"12px",marginBottom:"10px"}}>
+              El cron <code>sanear-calidad-daily</code> (05:00 cada día) ya limpia estos duplicados en bloque. Esta vista es el fallback manual si queda alguno pendiente. "Mantener más antigua" conserva la temporada de ID menor y borra el resto del grupo.
+            </p>
+            {(duplicadas||[]).length===0?
             <div style={{textAlign:"center",padding:"40px 0",color: "var(--fx-muted2)"}}><div style={{fontSize:"36px"}}>✅</div><p>No hay temporadas duplicadas</p></div>:
             <div style={{display:"flex",flexDirection:"column",gap:"12px"}}>
               {(duplicadas||[]).map(function(group,i){
@@ -1976,7 +1986,8 @@ function CalidadModal({players,equipos,ligas,coaches,tempCoach,palmares,onClose,
                 );
               })}
             </div>
-          )}
+          }
+          </>)}
           {tab==="duplicados_nombre"&&(
             <div>
               {!dupCheckInfo.checked&&!dupCheckInfo.checking&&(
