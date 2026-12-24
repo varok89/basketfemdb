@@ -275,7 +275,7 @@ const COUNTRY_CODES = {
   "burundi":"bi",
   "madagascar":"mg",
   "rd congo":"cd","rdc":"cd",
-  "ruanda":"rw","rwanda":"rw",
+  "ruanda":"rw",
   "samoa":"ws","samoa americana":"as",
   "sudan del sur":"ss","sudán del sur":"ss","south sudan":"ss",
   "tahiti":"pf","tahití":"pf","french polynesia":"pf","polinesia francesa":"pf",
