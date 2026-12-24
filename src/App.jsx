@@ -5,7 +5,7 @@ import { LOGROS, LOGROS_BY_SLUG, CATEGORIAS, initLogros, registrarEvento, onLogr
 import { trackPageview, setTrackContext, trackEvento, evento as trackEv } from "./lib/track";
 import { AVATAR_PRESETS, UserAvatar } from "./lib/avatar";
 import { useT, useLang, setLang, locale } from "./lib/i18n";
-import { navIcon, Icon, Dribbble, ArrowRight, Star, User, Shield, Trophy } from "./lib/icons";
+import { navIcon, Icon, ArrowRight, Star, User, Shield, Trophy } from "./lib/icons";
 
 // Hook a11y para dropdowns/popovers: Escape cierra, Tab hace focus trap,
 // al abrir mueve foco al primer elemento del panel y al cerrar lo devuelve
@@ -391,7 +391,7 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
     <div className="bfdb-container" style={{maxWidth:"880px",margin:"0 auto",padding:"20px"}}>
       <a href="/top10/index.html"
         style={{display:"flex",alignItems:"center",gap:"12px",background:"linear-gradient(135deg,#ffedd5,#fed7aa)",color:"#9a3412",border:"1.5px solid #fdba74",borderRadius:"14px",padding:"14px 16px",marginBottom:"16px",textDecoration:"none",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
-        <Dribbble size={28} strokeWidth={2.2}/>
+        <Trophy size={28} strokeWidth={2.2}/>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontWeight:800,fontSize:"15px",lineHeight:1.2}}>Mi top 10 de LF Endesa 2026</div>
           <div style={{fontSize:"12px",opacity:0.85,marginTop:"2px"}}>Elige y comparte tus 10 jugadoras del año</div>
@@ -631,7 +631,7 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
     <div className="bfdb-container" style={{maxWidth:"880px",margin:"0 auto",padding:"20px"}}>
       <a href="/top10/index.html"
         style={{display:"flex",alignItems:"center",gap:"12px",background:"linear-gradient(135deg,#ffedd5,#fed7aa)",color:"#9a3412",border:"1.5px solid #fdba74",borderRadius:"14px",padding:"14px 16px",marginBottom:"16px",textDecoration:"none",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
-        <Dribbble size={28} strokeWidth={2.2}/>
+        <Trophy size={28} strokeWidth={2.2}/>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontWeight:800,fontSize:"15px",lineHeight:1.2}}>Mi top 10 de LF Endesa 2026</div>
           <div style={{fontSize:"12px",opacity:0.85,marginTop:"2px"}}>Elige y comparte tus 10 jugadoras del año</div>

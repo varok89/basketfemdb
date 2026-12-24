@@ -123,7 +123,7 @@ function SeasonForm({initial,equipos,ligas,onSave,onCancel,saving}){
     const PAIS_LIGA_CONTINENTE={
       "europa":"europa","europe":"europa",
       "americas":"americas","america":"americas",
-      "africa":"africa","africa":"africa",
+      "africa":"africa",
       "asia":"asia","mundo":"mundo","world":"mundo","international":"mundo",
     };
 
