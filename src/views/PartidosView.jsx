@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, lazy } from "react";
 import { supabase, callFn, fetchAll } from "../lib/supabaseClient";
 import { useT, locale } from "../lib/i18n";
 import { Avatar, Fld, TeamBadge, inp, resolveTeamData } from "../lib/ui";
+import { Dribbble } from "../lib/icons";
 import { ChannelFavicon } from "../lib/utils";
 import { evento as trackEv } from "../lib/track";
 
@@ -2827,10 +2828,16 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",flexWrap:"wrap",margin:"0 0 20px"}}>
         <h1 style={{fontWeight:800,fontSize:"20px",color:"var(--fx-text)",margin:0}}>🏆 Clasificación</h1>
         {ligaId==="L001"&&temporada==="2026-27"&&onOpenCalcCopa&&(
-          <button onClick={()=>onOpenCalcCopa()}
-            style={{background:"#fef3c7",color:"#b45309",border:"1.5px solid #fde68a",borderRadius:"10px",padding:"7px 12px",fontSize:"12px",fontWeight:700,cursor:"pointer"}}>
-            📊 Calculadora Copa
-          </button>
+          <div style={{display:"flex",gap:"8px",flexWrap:"wrap"}}>
+            <button onClick={()=>onOpenCalcCopa()}
+              style={{background:"#fef3c7",color:"#b45309",border:"1.5px solid #fde68a",borderRadius:"10px",padding:"7px 12px",fontSize:"12px",fontWeight:700,cursor:"pointer"}}>
+              📊 Calculadora Copa
+            </button>
+            <a href="/top10/index.html"
+              style={{display:"inline-flex",alignItems:"center",gap:"6px",background:"#ffedd5",color:"#9a3412",border:"1.5px solid #fdba74",borderRadius:"10px",padding:"7px 12px",fontSize:"12px",fontWeight:700,textDecoration:"none"}}>
+              <Dribbble size={14}/> Mi top 10 de 2026
+            </a>
+          </div>
         )}
       </div>
       {(()=>{

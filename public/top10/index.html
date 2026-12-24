@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<script>if(!/(\/|\.html)$/.test(location.pathname))location.replace(location.pathname+'/'+location.hash)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi top 10 de LF Endesa 2026 · La Basketneta</title>
+<meta name="description" content="Elige a tus diez jugadoras de LF Endesa, ordénalas y descarga la imagen para tus stories.">
+<meta name="theme-color" content="#0b2b33">
+<link rel="icon" href="logo.webp"><link rel="stylesheet" href="fuentes.css"><link rel="stylesheet" href="estilo.css">
+</head><body>
+<header class="top"><a href="#inicio" class="marca" aria-label="Inicio"><img src="logo.webp" alt="La Basketneta" width="64" height="64"></a>
+<nav><a href="#crear">Hacer mi top</a><a href="#ranking">Ranking</a></nav></header>
+
+<main id="v-inicio" class="vista">
+ <section class="hero"><div>
+  <h1>¿Quién ha sido la mejor de <em>LF Endesa?</em></h1>
+  <p class="intro">Elige a tus diez jugadoras de 2026, ponlas en orden y llévate la imagen para tus stories.</p>
+  <a class="btn" href="#crear">Hacer mi top 10</a> <a class="btn sec" href="#ranking">Ver el ranking</a>
+ </div><div class="mosaico" id="mosaico" aria-hidden="true"></div></section>
+ <section class="pasos"><p><b>Elige</b>Busca por nombre o filtra por equipo entre las <span id="total"></span> que han jugado en la liga en 2026, las de la temporada pasada también.</p>
+ <p><b>Ordena</b>Arrastra hasta que te convenza. Tu número 1 suma 10 puntos y tu número 10 suma 1.</p>
+ <p><b>Comparte</b>Descarga la imagen vertical y súbela a tus stories. Tu voto cuenta en el ranking de todas.</p></section>
+</main>
+
+<main id="v-crear" class="vista" hidden><div class="editor"><section>
+  <label for="nombre">Tu nombre, para firmar el top</label>
+  <input id="nombre" maxlength="24" autocomplete="nickname" placeholder="Por ejemplo, Marta">
+  <div class="barra"><h2 id="cuenta" aria-live="polite"></h2><button class="txt" id="vaciar">Vaciar</button></div>
+  <ol id="lista"></ol>
+ </section><aside>
+  <canvas id="poster" width="1080" height="1920" role="img" aria-label="Vista previa de tu imagen"></canvas>
+  <button class="btn" id="bajar"></button><p class="nota" id="aviso" aria-live="polite"></p>
+ </aside></div></main>
+
+<main id="v-ranking" class="vista" hidden><h1 class="h1b">El ranking de todas</h1><p class="intro" id="rinfo"></p><ol id="rlista"></ol><a class="btn" href="#crear">Hacer mi top 10</a></main>
+
+<footer><p>Votación de <a href="https://labasketneta.app">labasketneta.app</a>, sin relación oficial con la liga. Medias por partido de enero al <span id="fecha"></span>.</p></footer>
+
+<dialog id="buscador" aria-label="Elegir jugadora"><div class="cab"><h2 id="btit"></h2><button class="txt" id="cerrar">Cerrar</button></div>
+ <input id="q" type="search" placeholder="Busca una jugadora" aria-label="Busca una jugadora" autocomplete="off">
+ <div class="chips" id="chips"></div><ul id="res"></ul></dialog>
+<script src="config.js"></script><script src="datos.js"></script><script src="app.js"></script>
+</body></html>
