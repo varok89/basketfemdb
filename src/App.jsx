@@ -63,7 +63,7 @@ import {
 } from "./lib/ui";
 
 
-import PartidosView, { ClasificacionGrupos } from "./views/PartidosView";
+import PartidosView, { ClasificacionGrupos, calcTablaGrupo } from "./views/PartidosView";
 import PlayersView from "./views/PlayersView";
 import TeamsView from "./views/TeamsView";
 import LeaguesView from "./views/LeaguesView";
@@ -584,19 +584,8 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
     // Próxima jornada
     const proxFecha=noJugados.length?noJugados.sort((a,b)=>new Date(a.fecha_hora)-new Date(b.fecha_hora))[0]?.fecha_hora:null;
     const proxJornada=proxFecha?noJugados.filter(p=>{const d1=new Date(p.fecha_hora),d2=new Date(proxFecha);return Math.abs(d1-d2)<3*24*60*60*1000;}).sort((a,b)=>new Date(a.fecha_hora)-new Date(b.fecha_hora)):[];
-    // Clasificación compacta
-    const calcClasi=()=>{
-      const t={};
-      jugados.filter(p=>p.notas&&/jornada/i.test(p.notas)).forEach(p=>{
-        [p.id_equipo_local,p.id_equipo_visitante].forEach(eid=>{if(!t[eid])t[eid]={id:eid,v:0,d:0,pts:0};});
-        const gl=Number(p.resultado_local),gv=Number(p.resultado_visitante);
-        if(gl>gv){t[p.id_equipo_local].v++;t[p.id_equipo_visitante].d++;}
-        else if(gv>gl){t[p.id_equipo_visitante].v++;t[p.id_equipo_local].d++;}
-        t[p.id_equipo_local].pts+=gl;t[p.id_equipo_visitante].pts+=gv;
-      });
-      return Object.values(t).sort((a,b)=>(b.v-b.d)-(a.v-a.d)||(b.v-a.v));
-    };
-    const clasi=calcClasi();
+    // Clasificación compacta: usa la función canónica FEB (misma que /partidos y clasificación de pestaña liga).
+    const clasi=calcTablaGrupo(jugados.filter(p=>p.notas&&/jornada/i.test(p.notas)));
     return{liga,ultJornada,proxJornada,clasi};
   }).filter(Boolean);
 
@@ -735,8 +724,8 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
                 <div key={r.id} style={{display:"flex",alignItems:"center",gap:"6px",padding:"3px 4px",fontSize:"11px"}}>
                   <span style={{width:"16px",fontWeight:700,color:"var(--fx-muted2)",textAlign:"right"}}>{i+1}</span>
                   {eq?.escudo?<img loading="lazy" decoding="async" src={eq.escudo} alt="" title={eq.nombre} style={{width:16,height:16,objectFit:"contain",background:"var(--fx-hover)",borderRadius:"3px"}}/>:<span style={{width:16,textAlign:"center",fontSize:"8px"}}>•</span>}
-                  <span style={{fontWeight:700,color:"#16a34a",width:"24px",textAlign:"center"}}>{r.v}</span>
-                  <span style={{fontWeight:700,color:"#ef4444",width:"24px",textAlign:"center"}}>{r.d}</span>
+                  <span style={{fontWeight:700,color:"#16a34a",width:"24px",textAlign:"center"}}>{r.pg}</span>
+                  <span style={{fontWeight:700,color:"#ef4444",width:"24px",textAlign:"center"}}>{r.pp}</span>
                 </div>
               );})}
             </div>

@@ -1475,7 +1475,7 @@ function PartidosView({partidos,equipos,ligas,players,mvps,equiposNombres,openCl
 // Criterios de desempate FIBA: 1) puntos (2V/1D), 2) head-to-head, 3) dif. directa, 4) dif. global
 /* Tabla de un grupo con desempates FIBA. Extraida para poder reusarla con
    subconjuntos de partidos (p.ej. Euroliga: 2a ronda arrastrando la 1a). */
-function calcTablaGrupo(ps){
+export function calcTablaGrupo(ps){
   ps=ps.filter(p=>!/playoff|final campeones|cuartos|semifinal|^final/i.test(p.notas||""));
 
     const stats={};
