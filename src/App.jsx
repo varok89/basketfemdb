@@ -721,7 +721,7 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
             <div style={{fontSize:"11px",fontWeight:700,color:"var(--fx-muted2)",marginBottom:"6px"}}>{t("favs.classification")}</div>
             <div style={{display:"flex",flexDirection:"column",gap:"2px"}}>
               {clasi.slice(0,16).map((r,i)=>{const eq=equipoMap[r.id];return(
-                <div key={r.id} onClick={()=>eq&&onGoToTeam&&onGoToTeam(eq.id_equipo)} style={{display:"flex",alignItems:"center",gap:"6px",padding:"3px 4px",fontSize:"11px",cursor:eq&&onGoToTeam?"pointer":"default"}}>
+                <div key={r.id} onClick={()=>eq&&onGoToTeam&&onGoToTeam(eq.id_equipo)} style={{display:"flex",alignItems:"center",gap:"6px",padding:"3px 4px",fontSize:"11px",cursor:eq&&onGoToTeam?"pointer":"default",borderBottom:i===7?"1.5px dashed #16a34a":i===13?"1.5px dashed #ef4444":"none",marginBottom:i===7||i===13?"2px":0,paddingBottom:i===7||i===13?"5px":"3px"}}>
                   <span style={{width:"16px",fontWeight:700,color:"var(--fx-muted2)",textAlign:"right"}}>{i+1}</span>
                   {eq?.escudo?<img loading="lazy" decoding="async" src={eq.escudo} alt="" title={eq.nombre} style={{width:16,height:16,objectFit:"contain",background:"var(--fx-hover)",borderRadius:"3px"}}/>:<span style={{width:16,textAlign:"center",fontSize:"8px"}}>•</span>}
                   <span style={{flex:1,minWidth:0,fontWeight:600,color:"var(--fx-text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{eq?.nombre||r.id}</span>
