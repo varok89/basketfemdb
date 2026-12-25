@@ -1127,7 +1127,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
           placeholder={t("teams.search")} value={search} onChange={e=>setSearch(e.target.value)}/>
         <select value={filterTipo} onChange={e=>setFilterTipo(e.target.value)} style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterTipo?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterTipo?700:400}}>
           <option value="">Tipo</option>
-          <option value="equipo">🏟️ Clubs</option>
+          <option value="club">🏟️ Clubs</option>
           <option value="seleccion">🌍 Selecciones</option>
         </select>
         <select value={filterLeague} onChange={e=>setFilterLeague(e.target.value)} style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterLeague?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterLeague?700:400}}>
@@ -1147,11 +1147,11 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
         {isAdmin&&<button onClick={()=>setTeamModal("addTeam")} style={{background:"#9333ea",color:"#fff",border:"none",borderRadius:"10px",padding:"7px 14px",fontWeight:700,fontSize:"13px",cursor:"pointer"}}>+ Equipo</button>}
       </div>
       {(()=>{
-        const TEAM_GRUPOS=[["equipo","🏟️ Clubes"],["seleccion","🌍 Selecciones"],["other","Otros"]];
-        const byTipo={equipo:[],seleccion:[],other:[]};
+        const TEAM_GRUPOS=[["club","🏟️ Clubes"],["seleccion","🌍 Selecciones"],["other","Otros"]];
+        const byTipo={club:[],seleccion:[],other:[]};
         filtered.slice(0,visibleCount).forEach(item=>{
           const t=item.eq.tipo;
-          if(t==="equipo")byTipo.equipo.push(item);
+          if(t==="club")byTipo.club.push(item);
           else if(t==="seleccion")byTipo.seleccion.push(item);
           else byTipo.other.push(item);
         });
