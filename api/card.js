@@ -211,10 +211,11 @@ function cardClasica(d, baseUrl) {
         foto ? { type: "img", props: { src: foto, width: 480, height: 700, style: { position: "absolute", top: 0, left: 0, width: "480px", height: "700px", objectFit: "cover", objectPosition: "top" } } } :
           (escudoJug ? { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { position: "absolute", top: "80px", left: "40px", width: "400px", height: "400px", objectFit: "contain" } } } :
             el("div", { display: "flex", position: "absolute", top: "150px", left: "80px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
-        el("div", {
-          display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "230px",
-          backgroundImage: `linear-gradient(to bottom, rgba(14,40,74,0) 0%, rgba(14,40,74,1) 100%)`,
-        }, []),
+        // 4 overlays al color local (patrón Muse)
+        el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "42%", backgroundImage: `linear-gradient(to bottom, rgba(14,40,74,0) 0%, rgba(14,40,74,0.85) 70%, rgba(14,40,74,1) 100%)` }, []),
+        el("div", { display: "flex", position: "absolute", left: 0, right: 0, top: 0, height: "14%", backgroundImage: `linear-gradient(to top, rgba(14,40,74,0) 0%, rgba(14,40,74,1) 100%)` }, []),
+        el("div", { display: "flex", position: "absolute", top: 0, bottom: 0, left: 0, width: "16%", backgroundImage: `linear-gradient(to right, rgba(14,40,74,1) 0%, rgba(14,40,74,0) 100%)` }, []),
+        el("div", { display: "flex", position: "absolute", top: 0, bottom: 0, right: 0, width: "16%", backgroundImage: `linear-gradient(to left, rgba(14,40,74,1) 0%, rgba(14,40,74,0) 100%)` }, []),
       ]),
     ]),
 
@@ -403,12 +404,21 @@ function cardEscudo(d, baseUrl, variante) {
         foto ? { type: "img", props: { src: foto, width: 620, height: 720, style: { position: "absolute", top: 0, left: 0, width: "620px", height: "720px", objectFit: "cover", objectPosition: "top" } } } :
           (escudoJug ? { type: "img", props: { src: escudoJug, width: 500, height: 500, style: { position: "absolute", top: "110px", left: "60px", width: "500px", height: "500px", objectFit: "contain" } } } :
             el("div", { display: "flex", position: "absolute", top: "180px", left: "130px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
-        el("div", {
-          display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "240px",
-          backgroundImage: dorado
-            ? `linear-gradient(to bottom, rgba(243,210,122,0) 0%, rgba(201,147,43,1) 100%)`
-            : `linear-gradient(to bottom, rgba(42,10,94,0) 0%, rgba(32,32,92,1) 100%)`,
-        }, []),
+        // 4 overlays al color local (patrón Muse). c = color local del fondo en esa altura.
+        ...(dorado
+          ? [
+              el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "42%", backgroundImage: `linear-gradient(to bottom, rgba(201,147,43,0) 0%, rgba(201,147,43,0.85) 70%, rgba(201,147,43,1) 100%)` }, []),
+              el("div", { display: "flex", position: "absolute", left: 0, right: 0, top: 0, height: "14%", backgroundImage: `linear-gradient(to top, rgba(201,147,43,0) 0%, rgba(201,147,43,1) 100%)` }, []),
+              el("div", { display: "flex", position: "absolute", top: 0, bottom: 0, left: 0, width: "16%", backgroundImage: `linear-gradient(to right, rgba(201,147,43,1) 0%, rgba(201,147,43,0) 100%)` }, []),
+              el("div", { display: "flex", position: "absolute", top: 0, bottom: 0, right: 0, width: "16%", backgroundImage: `linear-gradient(to left, rgba(201,147,43,1) 0%, rgba(201,147,43,0) 100%)` }, []),
+            ]
+          : [
+              el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "42%", backgroundImage: `linear-gradient(to bottom, rgba(32,32,92,0) 0%, rgba(32,32,92,0.85) 70%, rgba(32,32,92,1) 100%)` }, []),
+              el("div", { display: "flex", position: "absolute", left: 0, right: 0, top: 0, height: "14%", backgroundImage: `linear-gradient(to top, rgba(32,32,92,0) 0%, rgba(32,32,92,1) 100%)` }, []),
+              el("div", { display: "flex", position: "absolute", top: 0, bottom: 0, left: 0, width: "16%", backgroundImage: `linear-gradient(to right, rgba(32,32,92,1) 0%, rgba(32,32,92,0) 100%)` }, []),
+              el("div", { display: "flex", position: "absolute", top: 0, bottom: 0, right: 0, width: "16%", backgroundImage: `linear-gradient(to left, rgba(32,32,92,1) 0%, rgba(32,32,92,0) 100%)` }, []),
+            ]
+        ),
       ]),
     ]),
 
