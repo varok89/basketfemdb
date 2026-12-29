@@ -100,8 +100,10 @@ function fmtFecha(iso) {
 function nombreCorto(n) {
   if (!n) return "";
   const limpio = n.replace(/\s+/g, " ").trim();
-  const prim = limpio.split(" ")[0] || limpio;
-  return prim.toUpperCase().slice(0, 12);
+  const partes = limpio.split(" ");
+  let w = partes[0] || limpio;
+  if (/^(the|university|college|club|basketball|bc|cb)$/i.test(w) && partes[1]) w = partes[1];
+  return w.toUpperCase().slice(0, 12);
 }
 
 async function datos(jugadora, partido) {
@@ -174,21 +176,20 @@ function cardClasica(d, baseUrl) {
       img(LOGO, 100, 100),
     ]),
 
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "40px", right: "40px", width: "400px", alignItems: "flex-end" }, [
-      d.liga ? el("div", { display: "flex", fontSize: "22px", fontWeight: 600, color: COL.turquesa, letterSpacing: "2px", marginBottom: "6px" }, d.liga.toUpperCase()) : null,
-      el("div", { display: "flex", fontSize: "28px", fontWeight: 800, color: COL.blanco, letterSpacing: "1px" }, marcadorLinea(d)),
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "40px", right: "40px", width: "480px", alignItems: "flex-end" }, [
+      d.liga ? el("div", { display: "flex", fontSize: "20px", fontWeight: 600, color: COL.turquesa, letterSpacing: "2px", marginBottom: "6px" }, d.liga.toUpperCase().slice(0, 32)) : null,
+      el("div", { display: "flex", fontSize: "24px", fontWeight: 800, color: COL.blanco, letterSpacing: "1px", whiteSpace: "nowrap" }, marcadorLinea(d)),
       el("div", { display: "flex", fontSize: "18px", fontWeight: 600, color: COL.blancoApagado, marginTop: "6px", letterSpacing: "1px" }, fmtFecha(d.par.fecha_hora)),
     ].filter(Boolean)),
 
     el("div", { display: "flex", position: "absolute", top: "150px", left: "40px", width: "480px", height: "600px", justifyContent: "center", alignItems: "flex-end" }, [
-      foto ? img(foto, 480, 600, { objectFit: "contain" }) :
+      foto ? img(foto, 480, 600, {
+        objectFit: "contain",
+        maskImage: "linear-gradient(to bottom, black 70%, transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 100%)",
+      }) :
         (escudoJug ? img(escudoJug, 400, 400, { objectFit: "contain" }) : null),
     ].filter(Boolean)),
-
-    el("div", {
-      display: "flex", position: "absolute", left: "40px", bottom: "260px", width: "480px", height: "160px",
-      background: `linear-gradient(to bottom, rgba(15,46,79,0) 0%, ${COL.azul} 100%)`,
-    }, []),
 
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "200px", right: "40px", width: "480px", alignItems: "center" }, [
       el("div", { display: "flex", fontSize: "220px", fontWeight: 800, color: COL.blanco, lineHeight: 0.9, letterSpacing: "-6px" }, String(val)),
@@ -210,18 +211,20 @@ function cardClasica(d, baseUrl) {
 }
 
 // Shape "escudo" como SVG data URI (satori no soporta clip-path).
-function shapeEscudoSVG(defs) {
+function shapeEscudoSVG(defs, strokeId = "#d97706", strokeW = 4) {
   const path = "M 100 60 Q 100 20 140 20 L 940 20 Q 980 20 980 60 L 980 920 Q 980 1080 540 1320 Q 100 1080 100 920 Z";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350"><defs>${defs}</defs><path d="${path}" fill="url(#g)"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350"><defs>${defs}</defs><path d="${path}" fill="url(#g)" stroke="${strokeId}" stroke-width="${strokeW}"/></svg>`;
 }
 function svgDataUri(svg) { return "data:image/svg+xml;utf8," + encodeURIComponent(svg); }
 function fondoEscudo(variante) {
   if (variante === "dorado") {
-    const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="0.5" stop-color="#f59e0b"/><stop offset="1" stop-color="#d97706"/></linearGradient>`;
-    return svgDataUri(shapeEscudoSVG(defs));
+    // Dorado oscuro: bronce profundo con reflejo arriba.
+    const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45309"/><stop offset="0.4" stop-color="#78350f"/><stop offset="0.7" stop-color="#78350f"/><stop offset="1" stop-color="#451a03"/></linearGradient>`;
+    return svgDataUri(shapeEscudoSVG(defs, "#fbbf24", 5));
   }
-  const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL.morado}"/><stop offset="0.6" stop-color="${COL.moradoMid}"/><stop offset="1" stop-color="${COL.azul}"/></linearGradient>`;
-  return svgDataUri(shapeEscudoSVG(defs));
+  // Especial: morado arriba → azul petróleo abajo, borde degradado naranja→turquesa.
+  const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset="0.35" stop-color="#2d1b69"/><stop offset="0.7" stop-color="#1e3a5f"/><stop offset="1" stop-color="#0f2e4f"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>`;
+  return svgDataUri(shapeEscudoSVG(defs, "url(#s)", 5));
 }
 
 function cardEscudo(d, baseUrl, variante) {
@@ -234,10 +237,11 @@ function cardEscudo(d, baseUrl, variante) {
   const iso = PAIS_A_ISO2[d.jug.nacionalidad] || null;
   const banderaUrl = iso ? `https://flagcdn.com/w80/${iso}.png` : null;
 
-  const colText = dorado ? "#422006" : COL.blanco;
-  const colLabel = dorado ? "#78350f" : COL.turquesa;
-  const colAccent = dorado ? COL.dorado : COL.naranja;
-  const colSombra = dorado ? "rgba(146,64,14,0.4)" : "rgba(0,0,0,0.5)";
+  // Siempre texto blanco (ahora que el dorado es oscuro).
+  const colText = COL.blanco;
+  const colLabel = dorado ? "#fbbf24" : COL.turquesa;
+  const colAccent = dorado ? "#fbbf24" : COL.naranja;
+  const maskFoto = "linear-gradient(to bottom, black 65%, transparent 100%)";
 
   return el("div", {
     width: "100%", height: "100%", display: "flex", position: "relative",
@@ -247,53 +251,56 @@ function cardEscudo(d, baseUrl, variante) {
       img(fondoEscudo(variante), 1080, 1350, { objectFit: "fill" }),
     ]),
 
-    el("div", { display: "flex", position: "absolute", top: "60px", left: "490px", width: "100px", height: "100px" }, [
+    el("div", { display: "flex", position: "absolute", top: "50px", left: "490px", width: "100px", height: "100px" }, [
       img(LOGO, 100, 100),
     ]),
 
+    // Liga arriba izquierda
+    d.liga ? el("div", { display: "flex", position: "absolute", top: "170px", left: "140px", width: "320px", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)) : null,
+
+    // Foto con mask directa sobre la imagen (sin caja extra)
     foto ? el("div", {
-      display: "flex", position: "absolute", top: "180px", left: "280px", width: "620px", height: "700px",
+      display: "flex", position: "absolute", top: "160px", left: "280px", width: "620px", height: "640px",
       justifyContent: "center", alignItems: "flex-end",
     }, [
-      img(foto, 620, 700, { objectFit: "contain" }),
+      img(foto, 620, 640, { objectFit: "contain", maskImage: maskFoto, WebkitMaskImage: maskFoto }),
     ]) : (escudoJug ? el("div", {
-      display: "flex", position: "absolute", top: "260px", left: "340px", width: "500px", height: "500px",
+      display: "flex", position: "absolute", top: "240px", left: "340px", width: "500px", height: "500px",
       justifyContent: "center", alignItems: "center",
     }, [img(escudoJug, 500, 500, { objectFit: "contain" })]) : null),
 
-    foto ? el("div", {
-      display: "flex", position: "absolute", left: "280px", top: "770px", width: "620px", height: "130px",
-      background: `linear-gradient(to bottom, rgba(0,0,0,0) 0%, ${colSombra} 100%)`,
-    }, []) : null,
-
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "230px", left: "110px", width: "220px", alignItems: "flex-start" }, [
-      el("div", { display: "flex", fontSize: "160px", fontWeight: 800, color: colText, lineHeight: 0.9, letterSpacing: "-4px" }, String(val)),
-      el("div", { display: "flex", fontSize: "40px", fontWeight: 600, color: colAccent, letterSpacing: "6px", marginTop: "4px" }, "VAL"),
+    // VAL grande izquierda
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "220px", left: "140px", width: "220px", alignItems: "flex-start" }, [
+      el("div", { display: "flex", fontSize: "150px", fontWeight: 800, color: colText, lineHeight: 0.9, letterSpacing: "-4px" }, String(val)),
+      el("div", { display: "flex", fontSize: "38px", fontWeight: 600, color: colAccent, letterSpacing: "6px", marginTop: "4px" }, "VAL"),
     ]),
 
-    d.liga ? el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "190px", left: "110px", width: "280px" }, [
-      el("div", { display: "flex", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)),
-    ]) : null,
+    // Nombre
+    el("div", { display: "flex", position: "absolute", top: "820px", left: "140px", right: "140px", justifyContent: "center", fontSize: "54px", fontWeight: 800, color: colText, letterSpacing: "3px", lineHeight: 1 }, nombre),
 
-    el("div", { display: "flex", position: "absolute", top: "910px", left: "80px", right: "80px", justifyContent: "center", fontSize: "56px", fontWeight: 800, color: colText, letterSpacing: "3px", lineHeight: 1 }, nombre),
+    // Marcador + fecha
+    el("div", { display: "flex", position: "absolute", top: "895px", left: "140px", right: "140px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "1px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
 
-    el("div", { display: "flex", position: "absolute", top: "990px", left: "80px", right: "80px", justifyContent: "center", fontSize: "24px", fontWeight: 600, color: dorado ? "#78350f" : COL.blancoApagado, letterSpacing: "1px" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
+    // Línea
+    el("div", { display: "flex", position: "absolute", top: "945px", left: "200px", width: "680px", height: "2px", background: colAccent }, []),
 
-    el("div", { display: "flex", position: "absolute", top: "1050px", left: "140px", width: "800px", height: "3px", background: colAccent }, []),
-
-    el("div", { display: "flex", position: "absolute", top: "1075px", left: "80px", right: "80px" }, [
-      statStrip(statsArr(d), { numColor: colText, labelColor: colLabel, numSize: 62, labelSize: 20 }),
+    // Stats dentro de la zona ancha (y<1000)
+    el("div", { display: "flex", position: "absolute", top: "965px", left: "180px", width: "720px" }, [
+      statStrip(statsArr(d), { numColor: colText, labelColor: colLabel, numSize: 56, labelSize: 18 }),
     ]),
 
-    el("div", { display: "flex", position: "absolute", top: "1205px", left: "140px", width: "800px", height: "3px", background: colAccent }, []),
+    // Línea
+    el("div", { display: "flex", position: "absolute", top: "1075px", left: "230px", width: "620px", height: "2px", background: colAccent }, []),
 
-    el("div", { display: "flex", position: "absolute", top: "1225px", left: 0, right: 0, justifyContent: "center", alignItems: "center", gap: "30px" }, [
-      banderaUrl ? img(banderaUrl, 60, 40) : null,
-      d.ligaLogo ? img(d.ligaLogo, 50, 50) : null,
-      escudoJug ? img(escudoJug, 60, 60) : null,
+    // Bandera + escudo (centrados, zona que ya estrecha)
+    el("div", { display: "flex", position: "absolute", top: "1095px", left: 0, right: 0, justifyContent: "center", alignItems: "center", gap: "28px" }, [
+      banderaUrl ? img(banderaUrl, 50, 34) : null,
+      d.ligaLogo ? img(d.ligaLogo, 44, 44) : null,
+      escudoJug ? img(escudoJug, 50, 50) : null,
     ].filter(Boolean)),
 
-    el("div", { display: "flex", position: "absolute", top: "1298px", left: 0, right: 0, justifyContent: "center", fontSize: "18px", fontWeight: 600, color: dorado ? "#78350f" : COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
+    // Firma (en la punta, centrada)
+    el("div", { display: "flex", position: "absolute", top: "1180px", left: 0, right: 0, justifyContent: "center", fontSize: "18px", fontWeight: 600, color: dorado ? "#fbbf24" : COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
   ].filter(Boolean));
 }
 
