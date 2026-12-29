@@ -206,7 +206,7 @@ function cardClasica(d, baseUrl) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "180px", left: 0, width: "540px", height: "720px",
-          maskImage: "radial-gradient(closest-side, black 0%, black 80%, transparent 100%)",
+          maskImage: "radial-gradient(closest-side, black 0%, black 40%, transparent 100%)",
           zIndex: 5,
         }, [
           { type: "img", props: { src: foto, width: 540, height: 720, style: { width: "540px", height: "720px", objectFit: "cover", objectPosition: "top" } } }
@@ -257,10 +257,10 @@ function destellosSVG(n, seed, colors, sizes, w, h, opMin = 0.5, opMax = 0.95) {
   return out;
 }
 
-// Shape del escudo: esquinas superiores 72px, inferiores con curvas elípticas de radio 240.
-// Más "escudo" (Muse pedía forma con punta). Stats estrechadas a left:120 right:120 (width 840)
-// para que quepan en ancho ~856 del shape a y=1274.
-const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 1110 Q 1080 1350 840 1350 L 240 1350 Q 0 1350 0 1110 L 0 72 Q 0 0 72 0 Z";
+// Shape del escudo: esquinas superiores 72px, PUNTA CENTRAL en (540, 1350).
+// Muse pedía punta real; las curvas Q(1080,1200) desde (1080,920) convergen en (540,1350).
+// Stats/marcador/nombre suben para terminar antes de la zona estrecha; firma centrada en la punta.
+const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 920 Q 1080 1200 540 1350 Q 0 1200 0 920 L 0 72 Q 0 0 72 0 Z";
 
 function fondoClasicaSVG() {
   const defs = `
@@ -408,10 +408,11 @@ function cardEscudo(d, baseUrl, variante) {
     ]),
 
     // Foto pegada a la derecha: wrapper div con máscara + <img> con objectFit:cover dentro
+    // Máscara con fade amplio: centro 100% opaco, fundido gradual desde 40% del radio.
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "140px", right: "30px", width: "640px", height: "780px",
-          maskImage: "radial-gradient(closest-side, black 0%, black 80%, transparent 100%)",
+          maskImage: "radial-gradient(closest-side, black 0%, black 40%, transparent 100%)",
           zIndex: 5,
         }, [
           { type: "img", props: { src: foto, width: 640, height: 780, style: { width: "640px", height: "780px", objectFit: "cover", objectPosition: "top" } } }
@@ -422,19 +423,19 @@ function cardEscudo(d, baseUrl, variante) {
             ])
           : el("div", { display: "flex", position: "absolute", top: "350px", right: "170px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
 
-    // Nombre centrado abajo
-    el("div", { display: "flex", position: "absolute", bottom: "236px", left: 0, right: 0, justifyContent: "center", fontSize: `${fontSizeNombre(nombre, 50, 20)}px`, fontWeight: 800, color: colText, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
+    // Nombre centrado (bottom:420 — zona rectangular, full width)
+    el("div", { display: "flex", position: "absolute", bottom: "420px", left: 0, right: 0, justifyContent: "center", fontSize: `${fontSizeNombre(nombre, 50, 20)}px`, fontWeight: 800, color: colText, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
 
-    // Marcador + fecha centrado
-    el("div", { display: "flex", position: "absolute", bottom: "184px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "2px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
+    // Marcador + fecha centrado (bottom:360 — zona casi rectangular)
+    el("div", { display: "flex", position: "absolute", bottom: "360px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "2px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
 
-    // Stats con border-top (estrechadas left:120 right:120 para caber en el shape puntiagudo)
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", bottom: "76px", left: "120px", right: "120px", borderTop: "2px solid rgba(255,255,255,0.55)", paddingTop: "20px" }, [
-      statStrip(statsArr(d), { numColor: colText, labelColor: colStatLabel, numSize: 44, labelSize: 18 }),
+    // Stats con border-top (bottom:280 — ancho shape ≈991, caben 944 con margen)
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", bottom: "280px", left: "68px", right: "68px", borderTop: "2px solid rgba(255,255,255,0.55)", paddingTop: "20px" }, [
+      statStrip(statsArr(d), { numColor: colText, labelColor: colStatLabel, numSize: 48, labelSize: 20 }),
     ]),
 
-    // Firma
-    el("div", { display: "flex", position: "absolute", bottom: "24px", left: 0, right: 0, justifyContent: "center", fontSize: "24px", fontWeight: 600, color: dorado ? "#fff3cf" : COL.turquesa, letterSpacing: "2px" }, "labasketneta.app"),
+    // Firma centrada en la punta (bottom:40 — zona estrecha ≈246 ancho)
+    el("div", { display: "flex", position: "absolute", bottom: "40px", left: 0, right: 0, justifyContent: "center", fontSize: "24px", fontWeight: 600, color: dorado ? "#fff3cf" : COL.turquesa, letterSpacing: "2px" }, "labasketneta.app"),
   ].filter(Boolean));
 }
 
