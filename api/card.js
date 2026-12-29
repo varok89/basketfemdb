@@ -187,9 +187,14 @@ function cardClasica(d, baseUrl) {
 
   return el("div", {
     width: "100%", height: "100%", display: "flex", position: "relative",
-    background: `linear-gradient(135deg, ${COL.azul} 0%, ${COL.azul2} 60%, ${COL.azul} 100%)`,
+    background: `linear-gradient(135deg, #060f1e 0%, #0f2e4f 50%, #020812 100%)`,
     fontFamily: FF, color: COL.blanco,
   }, [
+    // Destellos naranja/turquesa sobre el fondo oscuro
+    el("div", { display: "flex", position: "absolute", top: "-100px", right: "-80px", width: "420px", height: "420px", backgroundImage: "radial-gradient(circle, rgba(249,115,22,0.22) 0%, rgba(249,115,22,0) 70%)" }, []),
+    el("div", { display: "flex", position: "absolute", bottom: "-60px", left: "-60px", width: "380px", height: "380px", backgroundImage: "radial-gradient(circle, rgba(34,211,238,0.18) 0%, rgba(34,211,238,0) 70%)" }, []),
+    el("div", { display: "flex", position: "absolute", top: "420px", left: "540px", width: "300px", height: "300px", backgroundImage: "radial-gradient(circle, rgba(249,115,22,0.12) 0%, rgba(249,115,22,0) 70%)" }, []),
+
     el("div", { display: "flex", position: "absolute", top: "30px", left: "490px", width: "100px", height: "100px" }, [
       img(LOGO, 100, 100),
     ]),
@@ -208,7 +213,7 @@ function cardClasica(d, baseUrl) {
             el("div", { display: "flex", position: "absolute", top: "150px", left: "80px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "230px",
-          backgroundImage: `linear-gradient(to bottom, rgba(15,46,79,0) 0%, rgba(15,46,79,1) 100%)`,
+          backgroundImage: `linear-gradient(to bottom, rgba(2,8,18,0) 0%, rgba(2,8,18,1) 100%)`,
         }, []),
       ]),
     ]),
@@ -241,12 +246,16 @@ function svgDataUri(svg) { return "data:image/svg+xml;utf8," + encodeURIComponen
 function fondoEscudo(variante) {
   if (variante === "dorado") {
     // Dorado oscuro: bronce profundo con reflejo arriba.
-    const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45309"/><stop offset="0.4" stop-color="#78350f"/><stop offset="0.7" stop-color="#78350f"/><stop offset="1" stop-color="#451a03"/></linearGradient>`;
-    return svgDataUri(shapeEscudoSVG(defs, "#fbbf24", 5));
+    const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d2410"/><stop offset="0.35" stop-color="#1a0d03"/><stop offset="0.75" stop-color="#0d0601"/><stop offset="1" stop-color="#050200"/></linearGradient><radialGradient id="sh1" cx="30%" cy="20%" r="40%"><stop offset="0" stop-color="#d97706" stop-opacity="0.35"/><stop offset="1" stop-color="#d97706" stop-opacity="0"/></radialGradient><radialGradient id="sh2" cx="75%" cy="70%" r="35%"><stop offset="0" stop-color="#fbbf24" stop-opacity="0.22"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>`;
+    const path = "M 100 60 Q 100 20 140 20 L 940 20 Q 980 20 980 60 L 980 920 Q 980 1080 540 1320 Q 100 1080 100 920 Z";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350"><defs>${defs}</defs><path d="${path}" fill="url(#g)" stroke="#fbbf24" stroke-width="5"/><path d="${path}" fill="url(#sh1)"/><path d="${path}" fill="url(#sh2)"/></svg>`;
+    return svgDataUri(svg);
   }
-  // Especial: morado arriba → azul petróleo abajo, borde degradado naranja→turquesa.
-  const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c1d95"/><stop offset="0.35" stop-color="#2d1b69"/><stop offset="0.7" stop-color="#1e3a5f"/><stop offset="1" stop-color="#0f2e4f"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>`;
-  return svgDataUri(shapeEscudoSVG(defs, "url(#s)", 5));
+  // Especial: morado arriba → azul casi negro abajo, borde degradado naranja→turquesa, destellos.
+  const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b21b6"/><stop offset="0.35" stop-color="#2d1b69"/><stop offset="0.7" stop-color="#0a1830"/><stop offset="1" stop-color="#020510"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#22d3ee"/></linearGradient><radialGradient id="sh1" cx="25%" cy="25%" r="35%"><stop offset="0" stop-color="#a855f7" stop-opacity="0.28"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient><radialGradient id="sh2" cx="80%" cy="75%" r="35%"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>`;
+  const path = "M 100 60 Q 100 20 140 20 L 940 20 Q 980 20 980 60 L 980 920 Q 980 1080 540 1320 Q 100 1080 100 920 Z";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350"><defs>${defs}</defs><path d="${path}" fill="url(#g)" stroke="url(#s)" stroke-width="5"/><path d="${path}" fill="url(#sh1)"/><path d="${path}" fill="url(#sh2)"/></svg>`;
+  return svgDataUri(svg);
 }
 
 function cardEscudo(d, baseUrl, variante) {
@@ -289,8 +298,8 @@ function cardEscudo(d, baseUrl, variante) {
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "240px",
           backgroundImage: dorado
-            ? `linear-gradient(to bottom, rgba(120,53,15,0) 0%, rgba(120,53,15,1) 100%)`
-            : `linear-gradient(to bottom, rgba(45,27,105,0) 0%, rgba(30,58,95,1) 100%)`,
+            ? `linear-gradient(to bottom, rgba(13,6,1,0) 0%, rgba(13,6,1,1) 100%)`
+            : `linear-gradient(to bottom, rgba(10,24,48,0) 0%, rgba(2,5,16,1) 100%)`,
         }, []),
       ]),
     ]),
