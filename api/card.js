@@ -255,7 +255,10 @@ function destellosSVG(n, seed, colors, sizes, w, h, opMin = 0.5, opMax = 0.95) {
   return out;
 }
 
-const ESCUDO_PATH = "M 100 60 Q 100 20 140 20 L 940 20 Q 980 20 980 60 L 980 920 Q 980 1080 540 1320 Q 100 1080 100 920 Z";
+// Shape del escudo: rectángulo con esquinas redondeadas (72px arriba, 80px abajo).
+// Compromiso: la base elíptica 540/360 del mock Muse dejaba las stats en bottom:76 fuera
+// del shape (ancho ~664 a y=1274). Con rectángulo redondeado, las medidas del mock caben.
+const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 1270 Q 1080 1350 1000 1350 L 80 1350 Q 0 1350 0 1270 L 0 72 Q 0 0 72 0 Z";
 
 function fondoClasicaSVG() {
   const defs = `
