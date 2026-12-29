@@ -206,7 +206,7 @@ function cardClasica(d, baseUrl) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "180px", left: 0, width: "540px", height: "720px",
-          maskImage: "radial-gradient(closest-side, black 58%, transparent 99%)",
+          maskImage: "radial-gradient(closest-side, black 72%, transparent 99%)",
         }, [
           { type: "img", props: { src: foto, width: 540, height: 720, style: { width: "540px", height: "720px", objectFit: "cover", objectPosition: "top" } } }
         ])
@@ -256,10 +256,10 @@ function destellosSVG(n, seed, colors, sizes, w, h, opMin = 0.5, opMax = 0.95) {
   return out;
 }
 
-// Shape del escudo: esquinas superiores 72px, inferiores con curvas de radio 180px.
-// Compromiso: la elipse 540/360 del mock dejaba stats en bottom:76 fuera (ancho 664 a y=1274).
-// Con radio 180 abajo, a y=1274 el shape tiene ancho ~1014, caben las medidas del mock.
-const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 1170 Q 1080 1350 900 1350 L 180 1350 Q 0 1350 0 1170 L 0 72 Q 0 0 72 0 Z";
+// Shape del escudo: esquinas superiores 72px, inferiores con curvas elípticas de radio 240.
+// Más "escudo" (Muse pedía forma con punta). Stats estrechadas a left:120 right:120 (width 840)
+// para que quepan en ancho ~856 del shape a y=1274.
+const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 1110 Q 1080 1350 840 1350 L 240 1350 Q 0 1350 0 1110 L 0 72 Q 0 0 72 0 Z";
 
 function fondoClasicaSVG() {
   const defs = `
@@ -410,7 +410,7 @@ function cardEscudo(d, baseUrl, variante) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "140px", right: "30px", width: "640px", height: "780px",
-          maskImage: "radial-gradient(closest-side, black 58%, transparent 99%)",
+          maskImage: "radial-gradient(closest-side, black 72%, transparent 99%)",
         }, [
           { type: "img", props: { src: foto, width: 640, height: 780, style: { width: "640px", height: "780px", objectFit: "cover", objectPosition: "top" } } }
         ])
@@ -426,9 +426,9 @@ function cardEscudo(d, baseUrl, variante) {
     // Marcador + fecha centrado
     el("div", { display: "flex", position: "absolute", bottom: "184px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "2px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
 
-    // Stats con border-top
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", bottom: "76px", left: "68px", right: "68px", borderTop: "2px solid rgba(255,255,255,0.55)", paddingTop: "20px" }, [
-      statStrip(statsArr(d), { numColor: colText, labelColor: colStatLabel, numSize: 48, labelSize: 20 }),
+    // Stats con border-top (estrechadas left:120 right:120 para caber en el shape puntiagudo)
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", bottom: "76px", left: "120px", right: "120px", borderTop: "2px solid rgba(255,255,255,0.55)", paddingTop: "20px" }, [
+      statStrip(statsArr(d), { numColor: colText, labelColor: colStatLabel, numSize: 44, labelSize: 18 }),
     ]),
 
     // Firma
