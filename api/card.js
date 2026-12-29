@@ -197,8 +197,8 @@ function cardClasica(d, baseUrl) {
     // Contenedor foto (position:relative, tamaño fijo). Foto <img> absoluta dentro + overlay absoluto encima.
     el("div", { display: "flex", position: "absolute", top: "130px", left: "40px", width: "480px", height: "700px" }, [
       el("div", { display: "flex", position: "relative", width: "480px", height: "700px" }, [
-        foto ? { type: "img", props: { src: foto, style: { position: "absolute", top: 0, left: 0, width: "480px", height: "700px", objectFit: "cover", objectPosition: "top" } } } :
-          (escudoJug ? { type: "img", props: { src: escudoJug, style: { position: "absolute", top: "80px", left: "40px", width: "400px", height: "400px", objectFit: "contain" } } } :
+        foto ? { type: "img", props: { src: foto, width: 480, height: 700, style: { position: "absolute", top: 0, left: 0, width: "480px", height: "700px", objectFit: "cover", objectPosition: "top" } } } :
+          (escudoJug ? { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { position: "absolute", top: "80px", left: "40px", width: "400px", height: "400px", objectFit: "contain" } } } :
             el("div", { display: "flex", position: "absolute", top: "150px", left: "80px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "230px",
@@ -277,8 +277,8 @@ function cardEscudo(d, baseUrl, variante) {
     // Contenedor foto: position:relative, tamaño fijo. Foto absoluta + overlay absoluto.
     el("div", { display: "flex", position: "absolute", top: "150px", left: "280px", width: "620px", height: "720px" }, [
       el("div", { display: "flex", position: "relative", width: "620px", height: "720px" }, [
-        foto ? { type: "img", props: { src: foto, style: { position: "absolute", top: 0, left: 0, width: "620px", height: "720px", objectFit: "cover", objectPosition: "top" } } } :
-          (escudoJug ? { type: "img", props: { src: escudoJug, style: { position: "absolute", top: "110px", left: "60px", width: "500px", height: "500px", objectFit: "contain" } } } :
+        foto ? { type: "img", props: { src: foto, width: 620, height: 720, style: { position: "absolute", top: 0, left: 0, width: "620px", height: "720px", objectFit: "cover", objectPosition: "top" } } } :
+          (escudoJug ? { type: "img", props: { src: escudoJug, width: 500, height: 500, style: { position: "absolute", top: "110px", left: "60px", width: "500px", height: "500px", objectFit: "contain" } } } :
             el("div", { display: "flex", position: "absolute", top: "180px", left: "130px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "240px",
