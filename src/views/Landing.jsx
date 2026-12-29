@@ -40,8 +40,8 @@ function Landing({onEnter,players,equipos,ligas,coaches,tempCoach,palmares,regEx
             {(()=>{const raw=t("landing.legal_body",{mail:"__MAIL__"});const [a,b]=raw.split("__MAIL__");return<>{a}<span className="lb-landing__mail">labasketneta@gmail.com</span>{b}</>;})()}
           </p>
         </div>
-        <button className="lb-landing__enter" onClick={onEnter}>{t("landing.enter")}</button>
-        <div className="lb-landing__accept">{t("landing.accept")}</div>
+        {!embedded&&<button className="lb-landing__enter" onClick={onEnter}>{t("landing.enter")}</button>}
+        {!embedded&&<div className="lb-landing__accept">{t("landing.accept")}</div>}
       </div>
     </div>
   );
