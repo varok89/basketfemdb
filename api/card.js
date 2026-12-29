@@ -153,6 +153,18 @@ function statsArr(d) {
   ];
 }
 
+function iniciales(nombre, size, bgColor, textColor) {
+  const n = (nombre || "?").trim();
+  const partes = n.split(/\s+/);
+  const ini = ((partes[0]?.[0] || "") + (partes[partes.length - 1]?.[0] || "")).toUpperCase() || "?";
+  return el("div", {
+    display: "flex", width: `${size}px`, height: `${size}px`, borderRadius: "50%",
+    background: bgColor, color: textColor, justifyContent: "center", alignItems: "center",
+    fontSize: `${Math.floor(size * 0.42)}px`, fontWeight: 800, fontFamily: FF, letterSpacing: "4px",
+    border: `4px solid ${textColor}`,
+  }, ini);
+}
+
 function marcadorLinea(d) {
   const nL = nombreCorto(d.eqL.nombre), nV = nombreCorto(d.eqV.nombre);
   const rL = d.par.resultado_local ?? "-", rV = d.par.resultado_visitante ?? "-";
@@ -182,14 +194,17 @@ function cardClasica(d, baseUrl) {
       el("div", { display: "flex", fontSize: "18px", fontWeight: 600, color: COL.blancoApagado, marginTop: "6px", letterSpacing: "1px" }, fmtFecha(d.par.fecha_hora)),
     ].filter(Boolean)),
 
-    el("div", { display: "flex", position: "absolute", top: "150px", left: "40px", width: "480px", height: "600px", justifyContent: "center", alignItems: "flex-end" }, [
-      foto ? img(foto, 480, 600, {
-        objectFit: "contain",
-        maskImage: "linear-gradient(to bottom, black 70%, transparent 100%)",
-        WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 100%)",
-      }) :
-        (escudoJug ? img(escudoJug, 400, 400, { objectFit: "contain" }) : null),
-    ].filter(Boolean)),
+    // Foto / escudo / iniciales
+    el("div", { display: "flex", position: "absolute", top: "130px", left: "40px", width: "480px", height: "680px", justifyContent: "center", alignItems: "flex-end" }, [
+      foto ? img(foto, 480, 680, { objectFit: "contain" }) :
+        (escudoJug ? img(escudoJug, 400, 400, { objectFit: "contain" }) :
+          iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)),
+    ]),
+    // Overlay inferior del color de fondo, encima de la foto, pegado a su borde.
+    el("div", {
+      display: "flex", position: "absolute", left: "40px", top: "650px", width: "480px", height: "200px",
+      background: `linear-gradient(to bottom, rgba(15,46,79,0) 0%, ${COL.azul} 75%, ${COL.azul} 100%)`,
+    }, []),
 
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "200px", right: "40px", width: "480px", alignItems: "center" }, [
       el("div", { display: "flex", fontSize: "220px", fontWeight: 800, color: COL.blanco, lineHeight: 0.9, letterSpacing: "-6px" }, String(val)),
@@ -200,13 +215,13 @@ function cardClasica(d, baseUrl) {
       statStrip(statsArr(d), { numColor: COL.blanco, labelColor: COL.turquesa, numSize: 52, labelSize: 18 }),
     ]),
 
-    el("div", { display: "flex", position: "absolute", left: "40px", right: "40px", bottom: "230px", height: "2px", background: `linear-gradient(to right, ${COL.naranja}, ${COL.turquesa})` }, []),
+    el("div", { display: "flex", position: "absolute", left: "40px", right: "40px", top: "850px", height: "2px", background: `linear-gradient(to right, ${COL.naranja}, ${COL.turquesa})` }, []),
 
-    el("div", { display: "flex", position: "absolute", left: "40px", bottom: "150px", right: "40px", fontSize: "54px", fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1 }, nombre),
+    el("div", { display: "flex", position: "absolute", left: "40px", top: "870px", right: "40px", fontSize: "54px", fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1 }, nombre),
 
-    el("div", { display: "flex", position: "absolute", left: "40px", bottom: "100px", right: "40px", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "1px" }, lineaTiros(d)),
+    el("div", { display: "flex", position: "absolute", left: "40px", top: "935px", right: "40px", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "1px" }, lineaTiros(d)),
 
-    el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: "40px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
+    el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: "30px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
   ]);
 }
 
@@ -258,16 +273,19 @@ function cardEscudo(d, baseUrl, variante) {
     // Liga arriba izquierda
     d.liga ? el("div", { display: "flex", position: "absolute", top: "170px", left: "140px", width: "320px", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)) : null,
 
-    // Foto con mask directa sobre la imagen (sin caja extra)
-    foto ? el("div", {
-      display: "flex", position: "absolute", top: "160px", left: "280px", width: "620px", height: "640px",
-      justifyContent: "center", alignItems: "flex-end",
-    }, [
-      img(foto, 620, 640, { objectFit: "contain", maskImage: maskFoto, WebkitMaskImage: maskFoto }),
-    ]) : (escudoJug ? el("div", {
-      display: "flex", position: "absolute", top: "240px", left: "340px", width: "500px", height: "500px",
-      justifyContent: "center", alignItems: "center",
-    }, [img(escudoJug, 500, 500, { objectFit: "contain" })]) : null),
+    // Foto / escudo / iniciales
+    el("div", { display: "flex", position: "absolute", top: "150px", left: "280px", width: "620px", height: "640px", justifyContent: "center", alignItems: "flex-end" }, [
+      foto ? img(foto, 620, 640, { objectFit: "contain" }) :
+        (escudoJug ? img(escudoJug, 480, 480, { objectFit: "contain" }) :
+          iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)),
+    ]),
+    // Overlay inferior del color exacto del fondo, encima de la foto, pegado a su borde inferior.
+    el("div", {
+      display: "flex", position: "absolute", left: "280px", top: "610px", width: "620px", height: "180px",
+      background: dorado
+        ? `linear-gradient(to bottom, rgba(120,53,15,0) 0%, #78350f 70%, #78350f 100%)`
+        : `linear-gradient(to bottom, rgba(45,27,105,0) 0%, #2d1b69 70%, #1e3a5f 100%)`,
+    }, []),
 
     // VAL grande izquierda
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "220px", left: "140px", width: "220px", alignItems: "flex-start" }, [
