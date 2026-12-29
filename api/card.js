@@ -194,17 +194,17 @@ function cardClasica(d, baseUrl) {
       el("div", { display: "flex", fontSize: "18px", fontWeight: 600, color: COL.blancoApagado, marginTop: "6px", letterSpacing: "1px" }, fmtFecha(d.par.fecha_hora)),
     ].filter(Boolean)),
 
-    // Foto / escudo / iniciales
-    el("div", { display: "flex", position: "absolute", top: "130px", left: "40px", width: "480px", height: "680px", justifyContent: "center", alignItems: "flex-end" }, [
-      foto ? img(foto, 480, 680, { objectFit: "contain" }) :
-        (escudoJug ? img(escudoJug, 400, 400, { objectFit: "contain" }) :
-          iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)),
-    ]),
-    // Overlay inferior del color de fondo, encima de la foto, pegado a su borde.
-    el("div", {
-      display: "flex", position: "absolute", left: "40px", top: "650px", width: "480px", height: "200px",
-      background: `linear-gradient(to bottom, rgba(15,46,79,0) 0%, ${COL.azul} 75%, ${COL.azul} 100%)`,
-    }, []),
+    // Foto como background-image en div con mask-image (satori soporta mask-image en divs, no en <img>).
+    foto ? el("div", {
+      display: "flex", position: "absolute", top: "100px", left: "20px", width: "520px", height: "760px",
+      backgroundImage: `url(${foto})`,
+      backgroundSize: "contain",
+      backgroundRepeat: "no-repeat",
+      backgroundPosition: "center bottom",
+      maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
+      WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
+    }, []) : (escudoJug ? el("div", { display: "flex", position: "absolute", top: "180px", left: "60px", width: "440px", height: "520px", justifyContent: "center", alignItems: "center" }, [img(escudoJug, 440, 520, { objectFit: "contain" })]) :
+      el("div", { display: "flex", position: "absolute", top: "280px", left: "120px", width: "320px", height: "320px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
 
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "200px", right: "40px", width: "480px", alignItems: "center" }, [
       el("div", { display: "flex", fontSize: "220px", fontWeight: 800, color: COL.blanco, lineHeight: 0.9, letterSpacing: "-6px" }, String(val)),
@@ -273,19 +273,17 @@ function cardEscudo(d, baseUrl, variante) {
     // Liga arriba izquierda
     d.liga ? el("div", { display: "flex", position: "absolute", top: "170px", left: "140px", width: "320px", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)) : null,
 
-    // Foto / escudo / iniciales
-    el("div", { display: "flex", position: "absolute", top: "150px", left: "280px", width: "620px", height: "640px", justifyContent: "center", alignItems: "flex-end" }, [
-      foto ? img(foto, 620, 640, { objectFit: "contain" }) :
-        (escudoJug ? img(escudoJug, 480, 480, { objectFit: "contain" }) :
-          iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)),
-    ]),
-    // Overlay inferior del color exacto del fondo, encima de la foto, pegado a su borde inferior.
-    el("div", {
-      display: "flex", position: "absolute", left: "280px", top: "610px", width: "620px", height: "180px",
-      background: dorado
-        ? `linear-gradient(to bottom, rgba(120,53,15,0) 0%, #78350f 70%, #78350f 100%)`
-        : `linear-gradient(to bottom, rgba(45,27,105,0) 0%, #2d1b69 70%, #1e3a5f 100%)`,
-    }, []),
+    // Foto como background-image en div con mask-image.
+    foto ? el("div", {
+      display: "flex", position: "absolute", top: "140px", left: "260px", width: "660px", height: "720px",
+      backgroundImage: `url(${foto})`,
+      backgroundSize: "contain",
+      backgroundRepeat: "no-repeat",
+      backgroundPosition: "center bottom",
+      maskImage: "linear-gradient(to bottom, black 58%, transparent 100%)",
+      WebkitMaskImage: "linear-gradient(to bottom, black 58%, transparent 100%)",
+    }, []) : (escudoJug ? el("div", { display: "flex", position: "absolute", top: "220px", left: "340px", width: "500px", height: "500px", justifyContent: "center", alignItems: "center" }, [img(escudoJug, 500, 500, { objectFit: "contain" })]) :
+      el("div", { display: "flex", position: "absolute", top: "320px", left: "360px", width: "360px", height: "360px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
 
     // VAL grande izquierda
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "220px", left: "140px", width: "220px", alignItems: "flex-start" }, [
