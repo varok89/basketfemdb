@@ -2106,6 +2106,8 @@ export default function App(){
   // popstate (botón "atrás" del navegador o del sistema en móvil).
   const applyUrlState=pathname=>{
     const parts=pathname.split("/").filter(Boolean);
+    // /info sobrevive a recarga: Landing embebido (feedback Laura 2026-12-29 nueva duda 1).
+    setShowLanding(parts[0]==="info");
     // Limpiar siempre primero: si el usuario retrocede a una pantalla sin ficha abierta
     // (p.ej. la home), hay que vaciar los openXId o la UI no reflejará el cambio.
     {const pid=parts.length===2&&parts[0]==="jugadoras"?parts[1]:null;setOpenPlayerId(pid);if(pid) ensurePlayerLoaded(pid);}
@@ -2115,6 +2117,7 @@ export default function App(){
     // vuelve a /partidos siempre cambia la referencia y dispara la resincronización.
     setPartidosSub(parts[0]==="partidos"?parts.slice(1):null);
     if(parts[0]==="privacidad"){setShowPrivacidad(true);return;}else{setShowPrivacidad(false);}
+    if(parts[0]==="info") return;
     if(parts[0]==="jugadoras"||parts[0]==="equipos"||parts[0]==="coaches"||parts[0]==="ligas"||parts[0]==="partidos")setTab(parts[0]==="coaches"?"cuerpo_tecnico":parts[0]);
     else if(parts[0]==="comparar")setTab("comparar");
     else if(parts[0]==="mercado")setTab("home");
@@ -2224,7 +2227,7 @@ export default function App(){
               {isAdmin&&<button onClick={()=>{setShowAnalytics(true);setMenuOpen(false);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
                 <Icon name="analytics" size={16} aria-hidden="true"/>{t("menu.analytics")}
               </button>}
-              <button onClick={()=>{setShowLanding(true);setMenuOpen(false);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
+              <button onClick={()=>{setShowLanding(true);setMenuOpen(false);window.history.pushState({},"","/info");}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
                 <Icon name="info" size={16} aria-hidden="true"/>{t("menu.info")}
               </button>
               <button onClick={()=>{setLang(lang==="es"?"en":"es");setMenuOpen(false);}} style={{display:"flex",alignItems:"center",gap:"10px",width:"100%",background:"transparent",color:"#cbd5e1",border:"none",borderRadius:"8px",padding:"10px 14px",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
