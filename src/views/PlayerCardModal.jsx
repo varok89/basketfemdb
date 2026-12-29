@@ -5,6 +5,9 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { toPng } from "html-to-image";
 import { supabase } from "../lib/supabaseClient";
 import { resolveTeamName } from "../lib/ui";
+// Autoalojar Montserrat para que html-to-image embeba la fuente en el PNG (si no, falla con fuente de sistema).
+import "@fontsource/montserrat/600.css";
+import "@fontsource/montserrat/800.css";
 
 const UMBRAL_ESPECIAL = 25;
 
@@ -56,8 +59,8 @@ function Tarjeta({ data, estilo, refNode }) {
   const ligaUpper = (liga || "").toUpperCase().slice(0, 28);
 
   const escudoClip = {
-    clipPath: "path('M72 0 H1008 Q1080 0 1080 72 V920 Q1080 1200 540 1350 Q0 1200 0 920 V72 Q0 0 72 0 Z')",
-    WebkitClipPath: "path('M72 0 H1008 Q1080 0 1080 72 V920 Q1080 1200 540 1350 Q0 1200 0 920 V72 Q0 0 72 0 Z')",
+    clipPath: "path('M72 0 H1008 Q1080 0 1080 72 V980 Q1080 1250 540 1350 Q0 1250 0 980 V72 Q0 0 72 0 Z')",
+    WebkitClipPath: "path('M72 0 H1008 Q1080 0 1080 72 V980 Q1080 1250 540 1350 Q0 1250 0 980 V72 Q0 0 72 0 Z')",
   };
   const style = {
     position: "relative", overflow: "hidden", color: "#fff", flex: "none",
@@ -72,12 +75,16 @@ function Tarjeta({ data, estilo, refNode }) {
   };
 
   const layerBase = { position: "absolute", inset: 0, zIndex: 1 };
+  // Máscara compuesta: radial para bordes + linear to bottom para fundir la camiseta.
+  const fotoMask = "radial-gradient(ellipse 92% 88% at 50% 42%, black 62%, transparent 98%), linear-gradient(to bottom, black 70%, transparent 99%)";
   const fotoStyle = {
     position: "absolute", zIndex: 2,
     backgroundImage: foto ? `url(${foto})` : "none",
     backgroundSize: "cover", backgroundPosition: "top center", backgroundRepeat: "no-repeat",
-    WebkitMaskImage: "radial-gradient(ellipse 92% 88% at 50% 42%, black 62%, transparent 98%)",
-    maskImage: "radial-gradient(ellipse 92% 88% at 50% 42%, black 62%, transparent 98%)",
+    WebkitMaskImage: fotoMask,
+    maskImage: fotoMask,
+    WebkitMaskComposite: "source-in",
+    maskComposite: "intersect",
     ...(clasica
       ? { left: "-10px", top: "170px", width: "560px", height: "740px" }
       : { right: "20px", top: "150px", width: "660px", height: "760px" }),
@@ -100,7 +107,7 @@ function Tarjeta({ data, estilo, refNode }) {
       {especial && <>
         <div style={{ ...layerBase, background: "radial-gradient(circle at 58% 32%, rgba(167,139,250,.5) 0%, rgba(167,139,250,0) 48%)" }} />
         <div style={{ position: "absolute", zIndex: 1, inset: "auto auto auto -120px", top: "420px", width: "820px", height: "4px", transform: "rotate(-18deg)", background: "linear-gradient(to right, rgba(249,115,22,0), rgba(249,115,22,.95) 55%, rgba(45,212,191,.95))" }} />
-        <div style={{ position: "absolute", zIndex: 1, inset: "auto auto auto -120px", top: "860px", width: "820px", height: "4px", transform: "rotate(-6deg)", background: "linear-gradient(to right, rgba(249,115,22,0), rgba(249,115,22,.95) 55%, rgba(45,212,191,.95))" }} />
+        <div style={{ position: "absolute", zIndex: 1, inset: "auto auto auto -120px", top: "1240px", width: "820px", height: "4px", transform: "rotate(-6deg)", background: "linear-gradient(to right, rgba(249,115,22,0), rgba(249,115,22,.95) 55%, rgba(45,212,191,.95))" }} />
       </>}
       {clasica && <>
         <div style={{ position: "absolute", zIndex: 1, inset: "-80px -160px auto auto", width: "520px", height: "900px", transform: "rotate(24deg)", background: "linear-gradient(to right, rgba(45,212,191,0), rgba(45,212,191,.28) 55%, rgba(45,212,191,.05))" }} />
@@ -110,7 +117,7 @@ function Tarjeta({ data, estilo, refNode }) {
 
       {foto && <div style={fotoStyle} />}
 
-      <div style={{ ...txtBase, top: "34px", left: "50%", transform: "translateX(-50%)", fontWeight: 800, fontSize: "26px", letterSpacing: "3px", whiteSpace: "nowrap" }}>LA BASKETNETA</div>
+      <img src="/share-card/logo.png" alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto" }} crossOrigin="anonymous" />
 
       {clasica ? (
         <>
@@ -132,7 +139,7 @@ function Tarjeta({ data, estilo, refNode }) {
           <div style={{ ...txtBase, top: "368px", left: "72px", color: colVallab, fontSize: "36px", fontWeight: 600, letterSpacing: "10px" }}>VAL</div>
           <div style={{ ...txtBase, left: "48px", right: "48px", bottom: "428px", textAlign: "center", fontSize: "50px", fontWeight: 800, letterSpacing: "2px", lineHeight: 1.08, whiteSpace: "nowrap", overflow: "hidden" }}>{nombre}</div>
           <div style={{ ...txtBase, left: "48px", right: "48px", bottom: "372px", textAlign: "center", color: colMarcador, fontSize: "26px", fontWeight: 600, letterSpacing: "2px", whiteSpace: "nowrap" }}>{marcadorStr} · {fecha}</div>
-          <div style={{ ...txtBase, left: "68px", right: "68px", bottom: "196px", display: "flex", justifyContent: "space-between", textAlign: "center", borderTop: "2px solid rgba(255,255,255,.55)", paddingTop: "24px" }}>
+          <div style={{ ...txtBase, left: "110px", right: "110px", bottom: "196px", display: "flex", justifyContent: "space-between", textAlign: "center", borderTop: "2px solid rgba(255,255,255,.55)", paddingTop: "24px" }}>
             {statCells(box, colStatSpan)}
           </div>
           <div style={{ ...txtBase, left: 0, right: 0, bottom: "42px", textAlign: "center", fontSize: "24px", fontWeight: 600, letterSpacing: "2px", color: colFirma }}>labasketneta.app</div>
@@ -152,7 +159,7 @@ function statCells(box, labelColor) {
     ["TAP", box.tapones || 0],
   ];
   return stats.map(([lab, v]) => (
-    <div key={lab}>
+    <div key={lab} style={{ minWidth: "110px", textAlign: "center" }}>
       <b style={{ display: "block", fontSize: "48px", fontWeight: 800, lineHeight: 1 }}>{v}</b>
       <span style={{ display: "block", marginTop: "8px", fontSize: "20px", fontWeight: 600, letterSpacing: "4px", color: labelColor }}>{lab}</span>
     </div>
@@ -160,8 +167,19 @@ function statCells(box, labelColor) {
 }
 
 async function esperarRecursos(node) {
-  if (document.fonts && document.fonts.ready) {
-    try { await document.fonts.ready; } catch (_) {}
+  if (document.fonts) {
+    try {
+      // Carga explícita de los pesos exactos antes de rasterizar.
+      await Promise.all([
+        document.fonts.load("800 172px Montserrat"),
+        document.fonts.load("800 50px Montserrat"),
+        document.fonts.load("800 48px Montserrat"),
+        document.fonts.load("600 26px Montserrat"),
+        document.fonts.load("600 24px Montserrat"),
+        document.fonts.load("600 20px Montserrat"),
+      ]);
+      await document.fonts.ready;
+    } catch (_) {}
   }
   const imgs = node.querySelectorAll("img");
   const promesas = [];
