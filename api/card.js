@@ -177,9 +177,8 @@ function marcadorLinea(d) {
   return `${nL} ${rL} - ${rV} ${nV}`;
 }
 
-// Clásica 1:1 — fondo azul marino degradado, VAL protagonista.
+// Clásica 1:1 — layout mock aprobado Muse (HTML x2).
 function cardClasica(d, baseUrl) {
-  const LOGO = `${baseUrl}/share-card/logo.png`;
   const foto = resolverFoto(d.jug.foto, baseUrl);
   const escudoJug = resolverEscudo(d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo);
   const val = d.box.valoracion || 0;
@@ -187,54 +186,53 @@ function cardClasica(d, baseUrl) {
 
   return el("div", {
     width: "100%", height: "100%", display: "flex", position: "relative",
-    background: "#0a2340",
-    fontFamily: FF, color: COL.blanco,
+    background: "#0a2340", fontFamily: FF, color: COL.blanco,
   }, [
-    // Fondo Clásica aprobado (SVG completo con bandas turquesa + líneas finas + destellos)
+    // Fondo SVG Clásica (base + bandas + líneas + destellos)
     el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1080px" }, [
       img(fondoClasicaSVG(), 1080, 1080, { objectFit: "fill" }),
     ]),
 
-    el("div", { display: "flex", position: "absolute", top: "30px", left: "490px", width: "100px", height: "100px" }, [
-      img(LOGO, 100, 100),
-    ]),
+    // Logo texto centrado arriba
+    el("div", { display: "flex", position: "absolute", top: "36px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 800, color: COL.blanco, letterSpacing: "2px" }, "LA BASKETNETA"),
 
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "40px", right: "40px", width: "480px", alignItems: "flex-end" }, [
-      d.liga ? el("div", { display: "flex", fontSize: "20px", fontWeight: 600, color: COL.turquesa, letterSpacing: "2px", marginBottom: "6px" }, d.liga.toUpperCase().slice(0, 32)) : null,
-      el("div", { display: "flex", fontSize: "24px", fontWeight: 800, color: COL.blanco, letterSpacing: "1px", whiteSpace: "nowrap" }, marcadorLinea(d)),
-      el("div", { display: "flex", fontSize: "18px", fontWeight: 600, color: COL.blancoApagado, marginTop: "6px", letterSpacing: "1px" }, fmtFecha(d.par.fecha_hora)),
+    // Liga + marcador + fecha, 3 líneas a la derecha
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "128px", right: "68px", width: "500px", alignItems: "flex-end" }, [
+      d.liga ? el("div", { display: "flex", fontSize: "24px", fontWeight: 600, color: COL.turquesa, letterSpacing: "4px", marginBottom: "10px" }, d.liga.toUpperCase().slice(0, 28)) : null,
+      el("div", { display: "flex", fontSize: "26px", fontWeight: 600, color: COL.blanco, letterSpacing: "2px", marginBottom: "10px", whiteSpace: "nowrap" }, marcadorLinea(d)),
+      el("div", { display: "flex", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "2px" }, fmtFecha(d.par.fecha_hora)),
     ].filter(Boolean)),
 
-    // Foto como <div backgroundImage + maskImage radial>: sin overlays, se funde a través de la máscara dejando ver el fondo real detrás.
+    // Foto pegada al borde izquierdo
     foto
       ? el("div", {
-          display: "flex", position: "absolute", top: "130px", left: "40px", width: "480px", height: "700px",
-          backgroundImage: `url(${foto})`, backgroundSize: "480px 700px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
-          maskImage: "radial-gradient(ellipse at center, black 55%, transparent 98%)",
+          display: "flex", position: "absolute", top: "180px", left: 0, width: "540px", height: "720px",
+          backgroundImage: `url(${foto})`, backgroundSize: "540px 720px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
+          maskImage: "radial-gradient(closest-side, black 58%, transparent 99%)",
         }, [])
       : (escudoJug
-          ? el("div", { display: "flex", position: "absolute", top: "210px", left: "80px", width: "400px", height: "400px" }, [
+          ? el("div", { display: "flex", position: "absolute", top: "340px", left: "70px", width: "400px", height: "400px" }, [
               { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { width: "400px", height: "400px", objectFit: "contain" } } },
             ])
-          : el("div", { display: "flex", position: "absolute", top: "280px", left: "120px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
+          : el("div", { display: "flex", position: "absolute", top: "360px", left: "110px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
 
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "200px", right: "40px", width: "480px", alignItems: "center" }, [
-      el("div", { display: "flex", fontSize: "220px", fontWeight: 800, color: COL.blanco, lineHeight: 0.9, letterSpacing: "-6px" }, String(val)),
-      el("div", { display: "flex", fontSize: "32px", fontWeight: 600, color: COL.naranja, letterSpacing: "6px", marginTop: "4px" }, "VALORACIÓN"),
+    // VAL a la derecha
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "260px", right: "68px", width: "480px", alignItems: "flex-end" }, [
+      el("div", { display: "flex", fontSize: "168px", fontWeight: 800, color: COL.blanco, lineHeight: 0.95, letterSpacing: "-4px" }, String(val)),
+      el("div", { display: "flex", fontSize: "36px", fontWeight: 600, color: COL.naranja, letterSpacing: "8px", marginTop: "8px" }, "VALORACIÓN"),
     ]),
 
-    el("div", { display: "flex", position: "absolute", top: "530px", right: "40px", width: "480px" }, [
-      statStrip(statsArr(d), { numColor: COL.blanco, labelColor: COL.turquesa, numSize: 52, labelSize: 18 }),
+    // Stats zona derecha, debajo del VAL
+    el("div", { display: "flex", position: "absolute", top: "600px", right: "48px", width: "500px" }, [
+      statStrip(statsArr(d), { numColor: COL.blanco, labelColor: COL.turquesa, numSize: 44, labelSize: 18 }),
     ]),
 
-    el("div", { display: "flex", position: "absolute", left: "40px", right: "40px", top: "850px", height: "2px", background: `linear-gradient(to right, ${COL.naranja}, ${COL.turquesa})` }, []),
+    // Nombre abajo izquierda
+    el("div", { display: "flex", position: "absolute", left: "48px", bottom: "128px", right: "48px", fontSize: `${fontSizeNombre(nombre, 50, 20)}px`, fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
 
-    el("div", { display: "flex", position: "absolute", left: "40px", top: "870px", right: "40px", fontSize: `${fontSizeNombre(nombre, 54, 18)}px`, fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
-
-    el("div", { display: "flex", position: "absolute", left: "40px", top: "935px", right: "40px", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "1px" }, lineaTiros(d)),
-
-    el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: "30px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
-  ]);
+    // Firma abajo derecha
+    el("div", { display: "flex", position: "absolute", right: "48px", bottom: "24px", fontSize: "24px", fontWeight: 600, color: COL.turquesa, letterSpacing: "2px" }, "labasketneta.app"),
+  ].filter(Boolean));
 }
 
 function svgDataUri(svg) { return "data:image/svg+xml;utf8," + encodeURIComponent(svg); }
@@ -368,80 +366,63 @@ function fondoEscudo(variante) {
 
 function cardEscudo(d, baseUrl, variante) {
   const dorado = variante === "dorado";
-  const LOGO = `${baseUrl}/share-card/logo.png`;
   const foto = resolverFoto(d.jug.foto, baseUrl);
   const escudoJug = resolverEscudo(d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo);
   const val = d.box.valoracion || 0;
   const nombre = (d.jug.nombre || "").toUpperCase();
-  const iso = PAIS_A_ISO2[d.jug.nacionalidad] || null;
-  const banderaUrl = iso ? `https://flagcdn.com/w80/${iso}.png` : null;
 
-  // Siempre texto blanco (ahora que el dorado es oscuro).
   const colText = COL.blanco;
-  const colLabel = dorado ? "#fbbf24" : COL.turquesa;
-  const colAccent = dorado ? "#fbbf24" : COL.naranja;
-  const maskFoto = "linear-gradient(to bottom, black 65%, transparent 100%)";
+  const colLabel = dorado ? "#fff3cf" : COL.turquesa;
+  const colAccent = dorado ? "#fff3cf" : COL.naranja;
+  const colStatLabel = dorado ? "#fff3cf" : COL.turquesa;
 
   return el("div", {
     width: "100%", height: "100%", display: "flex", position: "relative",
     background: "transparent", fontFamily: FF,
   }, [
+    // Fondo SVG escudo
     el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1350px" }, [
       img(fondoEscudo(variante), 1080, 1350, { objectFit: "fill" }),
     ]),
 
-    el("div", { display: "flex", position: "absolute", top: "50px", left: "490px", width: "100px", height: "100px" }, [
-      img(LOGO, 100, 100),
-    ]),
+    // Logo texto centrado arriba
+    el("div", { display: "flex", position: "absolute", top: "36px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 800, color: colText, letterSpacing: "2px" }, "LA BASKETNETA"),
 
     // Liga arriba izquierda
-    d.liga ? el("div", { display: "flex", position: "absolute", top: "170px", left: "140px", width: "320px", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)) : null,
-
-    // Foto como <div backgroundImage + maskImage radial>: sin overlays, se funde a través de la máscara dejando ver el fondo real detrás.
-    foto
-      ? el("div", {
-          display: "flex", position: "absolute", top: "170px", left: "470px", width: "490px", height: "680px",
-          backgroundImage: `url(${foto})`, backgroundSize: "490px 680px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
-          maskImage: "radial-gradient(ellipse at center, black 55%, transparent 98%)",
-        }, [])
-      : (escudoJug
-          ? el("div", { display: "flex", position: "absolute", top: "260px", left: "515px", width: "400px", height: "400px" }, [
-              { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { width: "400px", height: "400px", objectFit: "contain" } } },
-            ])
-          : el("div", { display: "flex", position: "absolute", top: "330px", left: "535px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
+    d.liga ? el("div", { display: "flex", position: "absolute", top: "128px", left: "68px", width: "500px", fontSize: "24px", fontWeight: 600, color: colLabel, letterSpacing: "4px" }, d.liga.toUpperCase().slice(0, 26)) : null,
 
     // VAL grande izquierda
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "220px", left: "140px", width: "220px", alignItems: "flex-start" }, [
-      el("div", { display: "flex", fontSize: "150px", fontWeight: 800, color: colText, lineHeight: 0.9, letterSpacing: "-4px" }, String(val)),
-      el("div", { display: "flex", fontSize: "38px", fontWeight: 600, color: colAccent, letterSpacing: "6px", marginTop: "4px" }, "VAL"),
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "184px", left: "68px", width: "300px", alignItems: "flex-start" }, [
+      el("div", { display: "flex", fontSize: "168px", fontWeight: 800, color: colText, lineHeight: 0.95, letterSpacing: "-4px" }, String(val)),
+      el("div", { display: "flex", fontSize: "36px", fontWeight: 600, color: colAccent, letterSpacing: "8px", marginTop: "8px" }, "VAL"),
     ]),
 
-    // Nombre
-    el("div", { display: "flex", position: "absolute", top: "820px", left: "80px", right: "80px", justifyContent: "center", fontSize: `${fontSizeNombre(nombre, 54, 20)}px`, fontWeight: 800, color: colText, letterSpacing: "3px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
+    // Foto pegada a la derecha
+    foto
+      ? el("div", {
+          display: "flex", position: "absolute", top: "140px", right: "30px", width: "640px", height: "780px",
+          backgroundImage: `url(${foto})`, backgroundSize: "640px 780px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
+          maskImage: "radial-gradient(closest-side, black 58%, transparent 99%)",
+        }, [])
+      : (escudoJug
+          ? el("div", { display: "flex", position: "absolute", top: "330px", right: "150px", width: "400px", height: "400px" }, [
+              { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { width: "400px", height: "400px", objectFit: "contain" } } },
+            ])
+          : el("div", { display: "flex", position: "absolute", top: "350px", right: "170px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
 
-    // Marcador + fecha
-    el("div", { display: "flex", position: "absolute", top: "895px", left: "140px", right: "140px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "1px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
+    // Nombre centrado abajo
+    el("div", { display: "flex", position: "absolute", bottom: "236px", left: 0, right: 0, justifyContent: "center", fontSize: `${fontSizeNombre(nombre, 50, 20)}px`, fontWeight: 800, color: colText, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
 
-    // Línea
-    el("div", { display: "flex", position: "absolute", top: "945px", left: "200px", width: "680px", height: "2px", background: colAccent }, []),
+    // Marcador + fecha centrado
+    el("div", { display: "flex", position: "absolute", bottom: "184px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "2px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
 
-    // Stats dentro de la zona ancha (y<1000)
-    el("div", { display: "flex", position: "absolute", top: "965px", left: "180px", width: "720px" }, [
-      statStrip(statsArr(d), { numColor: colText, labelColor: colLabel, numSize: 56, labelSize: 18 }),
+    // Stats con border-top
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", bottom: "76px", left: "68px", right: "68px", borderTop: "2px solid rgba(255,255,255,0.55)", paddingTop: "20px" }, [
+      statStrip(statsArr(d), { numColor: colText, labelColor: colStatLabel, numSize: 48, labelSize: 20 }),
     ]),
 
-    // Línea
-    el("div", { display: "flex", position: "absolute", top: "1075px", left: "230px", width: "620px", height: "2px", background: colAccent }, []),
-
-    // Bandera + escudo (centrados, zona que ya estrecha)
-    el("div", { display: "flex", position: "absolute", top: "1095px", left: 0, right: 0, justifyContent: "center", alignItems: "center", gap: "28px" }, [
-      banderaUrl ? img(banderaUrl, 50, 34) : null,
-      d.ligaLogo ? img(d.ligaLogo, 44, 44) : null,
-      escudoJug ? img(escudoJug, 50, 50) : null,
-    ].filter(Boolean)),
-
-    // Firma (en la punta, centrada)
-    el("div", { display: "flex", position: "absolute", top: "1180px", left: 0, right: 0, justifyContent: "center", fontSize: "18px", fontWeight: 600, color: dorado ? "#fbbf24" : COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
+    // Firma
+    el("div", { display: "flex", position: "absolute", bottom: "24px", left: 0, right: 0, justifyContent: "center", fontSize: "24px", fontWeight: 600, color: dorado ? "#fff3cf" : COL.turquesa, letterSpacing: "2px" }, "labasketneta.app"),
   ].filter(Boolean));
 }
 
