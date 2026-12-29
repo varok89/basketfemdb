@@ -31,6 +31,22 @@ function nombreCorto(n) {
   if (/^(the|university|college|club|basketball|bc|cb)$/i.test(w) && partes[1]) w = partes[1];
   return w.toUpperCase().slice(0, 12);
 }
+let logoDataUrlCache = null;
+async function cargarLogoDataUrl() {
+  if (logoDataUrlCache) return logoDataUrlCache;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const res = await fetch(`${origin}/share-card/logo.png`, { cache: "force-cache" });
+  const blob = await res.blob();
+  const url = await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+  logoDataUrlCache = url;
+  return url;
+}
+
 function resolverFotoProxy(foto) {
   if (!foto) return null;
   if (foto.startsWith("/img/player-fallback")) return null;
@@ -43,7 +59,7 @@ function resolverFotoProxy(foto) {
 }
 
 // === Markup HTML/CSS final aprobado por Muse 2026-12-29. Copiado tal cual. ===
-function Tarjeta({ data, estilo, refNode }) {
+function Tarjeta({ data, estilo, refNode, logoSrc }) {
   const { jug, par, box, eqL, eqV, liga } = data;
   const dorado = estilo === "doradoplus";
   const especial = estilo === "especial";
@@ -117,7 +133,7 @@ function Tarjeta({ data, estilo, refNode }) {
 
       {foto && <div style={fotoStyle} />}
 
-      <img src={`${typeof window !== "undefined" ? window.location.origin : ""}/share-card/logo.png`} alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto", background: "transparent" }} />
+      {logoSrc && <img src={logoSrc} alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto", background: "transparent" }} />}
 
       {clasica ? (
         <>
@@ -202,6 +218,8 @@ export function PlayerCardModal({ jugadora, equipos, equiposNombres, onClose }) 
   const [loading, setLoading] = useState(false);
   const cardRef = useRef(null);
   const [data, setData] = useState(null);
+  const [logoSrc, setLogoSrc] = useState(null);
+  useEffect(() => { cargarLogoDataUrl().then(setLogoSrc).catch(() => {}); }, []);
 
   useEffect(() => {
     let cancel = false;
@@ -314,7 +332,7 @@ export function PlayerCardModal({ jugadora, equipos, equiposNombres, onClose }) 
             {data ? (
               <div style={{ width: previewSize.width, height: previewSize.height, position: "relative", overflow: "hidden" }}>
                 <div style={{ position: "absolute", top: 0, left: 0, transform: `scale(${previewScale})`, transformOrigin: "top left" }}>
-                  <Tarjeta data={data} estilo={estiloFinal} refNode={cardRef} />
+                  <Tarjeta data={data} estilo={estiloFinal} refNode={cardRef} logoSrc={logoSrc} />
                 </div>
               </div>
             ) : (
