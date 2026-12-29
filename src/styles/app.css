@@ -173,6 +173,10 @@ html[data-bfdb-tema="dark"] .bfdb-app-root .bfdb-logo img { background: transpar
 .lb-landing__enter:active { background: #6d28d9; }
 .lb-landing__accept { font-size: var(--fx-font-xs); color: var(--fx-label); margin-top: 12px; }
 @media (min-width: 641px) { .lb-landing__stats-grid { grid-template-columns: repeat(4, 1fr); } }
+.lb-landing--embedded { min-height: auto; padding: 24px 16px 40px; align-items: flex-start; background: transparent; }
+.lb-landing--embedded .lb-landing__logo img { height: 80px; }
+.lb-landing--embedded .lb-landing__logo { margin-bottom: 16px; }
+.lb-landing--embedded .lb-landing__tagline { margin-bottom: 20px; color: var(--fx-muted); }
 
 /* ── A11y: respetar prefers-reduced-motion (WCAG 2.3.3) ── */
 @media (prefers-reduced-motion: reduce) {

@@ -214,7 +214,7 @@ function MultiDropdown({options,selected,setSelected,allLabel,nLabel,minWidth="1
                 onMouseEnter={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
                 <input type="checkbox" checked={checked} onChange={()=>setSelected(prev=>{const s=new Set(prev);checked?s.delete(o.value):s.add(o.value);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
-                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{o.label}</span>
+                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,whiteSpace:"normal",wordBreak:"break-word",lineHeight:1.3}}>{o.label}</span>
                 {o.icon}
               </label>
             );
@@ -263,7 +263,7 @@ function NacDropdown({allNacs,filterNacs,setFilterNacs}){
                 onMouseEnter={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
                 <input type="checkbox" checked={checked} onChange={()=>setFilterNacs(prev=>{const s=new Set(prev);checked?s.delete(n):s.add(n);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
-                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n}</span>
+                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,whiteSpace:"normal",wordBreak:"break-word",lineHeight:1.3}}>{n}</span>
                 <FlagImg country={n}/>
               </label>
             );
@@ -312,7 +312,7 @@ function EquipoDropdown({allEquiposOpts,filterEquipos,setFilterEquipos}){
                 onMouseEnter={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
                 <input type="checkbox" checked={checked} onChange={()=>setFilterEquipos(prev=>{const s=new Set(prev);checked?s.delete(e.id_equipo):s.add(e.id_equipo);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
-                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.nombre}</span>
+                <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,whiteSpace:"normal",wordBreak:"break-word",lineHeight:1.3}}>{e.nombre}</span>
                 {e.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0,background:"var(--fx-hover)",borderRadius:"3px"}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>}
               </label>
             );
@@ -548,10 +548,9 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
 
   const allNacs = useMemo(()=>[...new Set(players.flatMap(p=>[p.nacionalidad,p.nacionalidad2]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")),[players]);
   const allLigasPlayer = useMemo(()=>{
-    const ligsSet=new Set();
-    players.forEach(p=>(p.seasons||[]).forEach(s=>{const l=ligaMap[s.id_liga];if(l?.nombre)ligsSet.add(l.nombre);}));
-    return [...ligsSet].sort((a,b)=>a.localeCompare(b,"es"));
-  },[players,ligaMap]);
+    // Fuente = ligas directamente; antes dependía de players.seasons y salía vacío en carga (feedback Laura 2026-12-29).
+    return (ligas||[]).map(l=>l?.nombre).filter(Boolean).sort((a,b)=>a.localeCompare(b,"es"));
+  },[ligas]);
   const allEquiposPlayer = useMemo(()=>{
     const ids=new Set();
     players.forEach(p=>(p.seasons||[]).forEach(s=>{if(s.id_equipo)ids.add(s.id_equipo);}));

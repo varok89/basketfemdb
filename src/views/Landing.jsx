@@ -2,7 +2,7 @@
 // Extraído tras el fix del ReferenceError post-Fase 4 (Sentry LABASKETNETA-7, 2026-09-15).
 import { useT, locale } from "../lib/i18n";
 
-function Landing({onEnter,players,equipos,ligas,coaches,tempCoach,palmares,regExtra}){
+function Landing({onEnter,players,equipos,ligas,coaches,tempCoach,palmares,regExtra,embedded}){
   const t = useT();
   const icons={
     j:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>,
@@ -17,10 +17,8 @@ function Landing({onEnter,players,equipos,ligas,coaches,tempCoach,palmares,regEx
     [icons.l,(ligas||[]).length,t("landing.stats.ligas")],
     [icons.r,totalReg.toLocaleString(locale()),t("landing.stats.registros")]
   ];
-  const alreadyAccepted=(()=>{try{return !!localStorage.getItem("bfdb_accepted");}catch{return false;}})();
   return(
-    <div className="lb-landing">
-      {alreadyAccepted&&<button type="button" onClick={onEnter} aria-label="Cerrar" title="Cerrar" style={{position:"fixed",top:"16px",right:"16px",zIndex:10,background:"rgba(255,255,255,0.12)",color:"#fff",border:"1.5px solid rgba(255,255,255,0.3)",borderRadius:"50%",width:"36px",height:"36px",fontSize:"18px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}>✕</button>}
+    <div className={"lb-landing"+(embedded?" lb-landing--embedded":"")}>
       <div className="lb-landing__inner">
         <div className="lb-landing__logo"><img src="/icon-home.png" alt="La Basketneta"/></div>
         <div className="lb-landing__tagline">{t("landing.tagline")}</div>
