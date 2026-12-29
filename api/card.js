@@ -1,7 +1,6 @@
 // Genera card de jugadora en partido concreto.
-// URL: /api/card?jugadora=J0123&partido=38717
-// Config leida de public.app_config key='card' (editable vía /#admin/card-editor).
-// Query params extra sobreescriben config (preview sin tocar BD).
+// URL: /api/card?jugadora=J0123&partido=38717&estilo=dorada|doradoplus|especial
+// Rediseño aprobado por Alvaro 2026-12-29 (ver tarjeta Notion "Tarjeta exportable por partido").
 
 import { ImageResponse } from "@vercel/og";
 import { createClient } from "@supabase/supabase-js";
@@ -11,213 +10,29 @@ export const config = { runtime: "edge" };
 const SUPA_URL = process.env.SUPABASE_URL;
 const SUPA_KEY = process.env.SUPABASE_KEY;
 
-const DEFAULTS = {
-  fontFamily: "Oswald",
-  fontWeight: 700,
-  colText: "#1f2937",
-  colMuted: "#6b7280",
-  cardBg: "#f5efe8",
-  cardBorderRadius: 24,
-  outerPadding: 28,
-  innerPaddingTop: 52,
-  innerPaddingSide: 32,
-  innerPaddingBottom: 24,
-  colGap: 64,
-  photoSize: 560,
-  logoSize: 120,
-  logoLeft: 452,
-  logoTop: -26,
-  rayaBottom: 40,
-  escudoOpacity: 0.22,
-  equipoLogoSize: 70,
-  ligaLogoSize: 44,
-  nombreSize: 60,
-  ligaSize: 22,
-  scoreSize: 54,
-  tirosSize: 24,
-  statSize: 36,
-  statIconSize: 34,
-  divisorHeight: 3,
-  statSpacerTop: 2,
-  statSpacerBottom: 5,
-  width: 1080,
-  height: 1080,
-};
-
-const FONT_URLS = {
-  "Oswald": [
-    ["https://cdn.jsdelivr.net/npm/@fontsource/oswald/files/oswald-latin-400-normal.woff", 400],
-    ["https://cdn.jsdelivr.net/npm/@fontsource/oswald/files/oswald-latin-700-normal.woff", 700],
-  ],
-  "Bebas Neue": [
-    ["https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff", 400],
-  ],
-  "Barlow Condensed": [
-    ["https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed/files/barlow-condensed-latin-400-normal.woff", 400],
-    ["https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff", 800],
-  ],
-  "Inter": [
-    ["https://cdn.jsdelivr.net/npm/@fontsource/inter/files/inter-latin-400-normal.woff", 400],
-    ["https://cdn.jsdelivr.net/npm/@fontsource/inter/files/inter-latin-700-normal.woff", 700],
-  ],
-};
-
-function el(type, style, children) {
-  const props = { style };
-  if (children !== undefined) props.children = children;
-  return { type, props };
-}
-function img(src, w, h, style = {}) {
-  return { type: "img", props: { src, width: w, height: h, style: { objectFit: "contain", ...style } } };
-}
-
-async function datos(jugadora, partido) {
-  const supa = createClient(SUPA_URL, SUPA_KEY);
-  const [j, p, bx] = await Promise.all([
-    supa.from("jugadoras").select("nombre,foto,nacionalidad").eq("id_jugadora", jugadora).maybeSingle(),
-    supa.from("partidos").select("id,fecha_hora,resultado_local,resultado_visitante,id_equipo_local,id_equipo_visitante,id_liga").eq("id", partido).maybeSingle(),
-    supa.from("partido_boxscore").select("*").eq("id_partido", partido).eq("id_jugadora", jugadora).maybeSingle(),
-  ]);
-  if (!j.data || !p.data || !bx.data) return null;
-  const [eqs, liga] = await Promise.all([
-    supa.from("equipos").select("id_equipo,nombre,escudo").in("id_equipo", [p.data.id_equipo_local, p.data.id_equipo_visitante]),
-    supa.from("ligas").select("nombre,logo").eq("id_liga", p.data.id_liga).maybeSingle(),
-  ]);
-  const eqL = (eqs.data || []).find(e => e.id_equipo === p.data.id_equipo_local) || {};
-  const eqV = (eqs.data || []).find(e => e.id_equipo === p.data.id_equipo_visitante) || {};
-  return { jug: j.data, par: p.data, box: bx.data, eqL, eqV, liga: liga.data?.nombre || "", ligaLogo: liga.data?.logo || null };
-}
-
-async function loadConfig() {
-  try {
-    const supa = createClient(SUPA_URL, SUPA_KEY);
-    const { data } = await supa.from("app_config").select("value").eq("key", "card").maybeSingle();
-    return { ...DEFAULTS, ...(data?.value || {}) };
-  } catch { return { ...DEFAULTS }; }
-}
-
-function fotoSinBg(url) {
-  if (!url) return url;
-  if (!url.includes("assets.fiba.basketball/image/upload/")) return url;
-  return url.replace("/image/upload/", "/image/upload/e_bgremoval,w_700,h_700,c_fit/");
-}
-
-function pct(a, i) { const A = Number(a) || 0, I = Number(i) || 0; return I ? Math.round(A / I * 1000) / 10 : 0; }
-function parseMin(m) {
-  if (m == null) return 0;
-  const s = String(m);
-  if (s.includes(":")) { const [a] = s.split(":"); return parseInt(a, 10) || 0; }
-  return Math.floor(Number(s) || 0);
-}
-
-function card(d, baseUrl, cfg) {
-  const BG = `${baseUrl}/share-card/bg.jpg`;
-  const LOGO = `${baseUrl}/share-card/logo.png`;
-  const foto = fotoSinBg(d.jug.foto);
-  const nombre = d.jug.nombre || "";
-  const liga = d.liga || "";
-  const score = `${d.par.resultado_local ?? "-"} - ${d.par.resultado_visitante ?? "-"}`;
-  const mins = parseMin(d.box.minutos);
-  const pts = d.box.puntos || 0;
-  const reb = d.box.reb_totales || 0;
-  const ast = d.box.asistencias || 0;
-  const val = d.box.valoracion || 0;
-  const t2m = (d.box.tc_anotados || 0) - (d.box.t3_anotados || 0);
-  const t2i = (d.box.tc_intentados || 0) - (d.box.t3_intentados || 0);
-  const pT2 = pct(t2m, t2i);
-  const pT3 = pct(d.box.t3_anotados, d.box.t3_intentados);
-  const pTL = pct(d.box.tl_anotados, d.box.tl_intentados);
-
-  const FF = cfg.fontFamily;
-  const FW = cfg.fontWeight;
-  const text = (txt, style) => el("div", { display: "flex", ...style }, txt);
-
-  const statRow = (icon, label, value) => el("div", {
-    display: "flex", alignItems: "center", gap: "14px",
-  }, [
-    text(icon, { fontSize: `${cfg.statIconSize}px` }),
-    text(`${label}: ${value}`, { fontSize: `${cfg.statSize}px`, fontWeight: FW, color: cfg.colText, fontFamily: FF, letterSpacing: "0.5px" }),
-  ]);
-
-  const escudoJugadora = d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo;
-  const PHOTO = cfg.photoSize;
-
-  const root = el("div", {
-    width: "100%", height: "100%", display: "flex", position: "relative",
-    backgroundImage: `url(${BG})`, backgroundSize: "cover", backgroundPosition: "center",
-    padding: `${cfg.outerPadding}px`,
-  }, [
-    el("div", {
-      flex: 1, display: "flex", flexDirection: "column",
-      background: cfg.cardBg, borderRadius: `${cfg.cardBorderRadius}px`,
-      padding: `${cfg.innerPaddingTop}px ${cfg.innerPaddingSide}px ${cfg.innerPaddingBottom}px ${cfg.innerPaddingSide}px`,
-      position: "relative",
-    }, [
-      escudoJugadora ? el("div", {
-        position: "absolute", top: 0, left: 0, bottom: 0, right: 0,
-        display: "flex", justifyContent: "center", alignItems: "center", opacity: cfg.escudoOpacity,
-        borderRadius: `${cfg.cardBorderRadius}px`, overflow: "hidden",
-      }, [
-        img(escudoJugadora, 900, 900),
-      ]) : null,
-      el("div", {
-        position: "absolute", top: `${cfg.logoTop}px`, left: `${cfg.logoLeft}px`,
-        width: `${cfg.logoSize}px`, height: `${cfg.logoSize}px`, display: "flex",
-      }, [
-        img(LOGO, cfg.logoSize, cfg.logoSize),
-      ]),
-      el("div", {
-        display: "flex", flex: 1, marginTop: "72px", gap: `${cfg.colGap}px`,
-      }, [
-        el("div", { display: "flex", flexDirection: "column", width: `${PHOTO}px`, position: "relative" }, [
-          el("div", {
-            width: `${PHOTO}px`, height: `${PHOTO}px`, display: "flex", position: "relative",
-          }, [
-            el("div", {
-              position: "absolute", left: 0, bottom: `${cfg.rayaBottom}px`, width: "100%", height: `${cfg.divisorHeight}px`,
-              background: cfg.colText, display: "flex",
-            }, []),
-            foto ? el("div", {
-              position: "absolute", left: 0, bottom: 0, width: `${PHOTO}px`, height: `${PHOTO}px`,
-              display: "flex", justifyContent: "center", alignItems: "flex-end",
-            }, [
-              img(foto, PHOTO, PHOTO, { objectFit: "contain" }),
-            ]) : text("👤", { fontSize: "120px" }),
-          ]),
-          text(nombre.toUpperCase(), { fontSize: `${cfg.nombreSize}px`, fontWeight: FW, color: cfg.colText, letterSpacing: "2px", fontFamily: FF, lineHeight: 0.95, marginTop: "10px" }),
-          text(`T2 ${t2m}/${t2i} (${pT2}%)  |  T3 ${d.box.t3_anotados || 0}/${d.box.t3_intentados || 0} (${pT3}%)  |  TL ${d.box.tl_anotados || 0}/${d.box.tl_intentados || 0} (${pTL}%)`, { fontSize: `${cfg.tirosSize}px`, fontWeight: FW, color: cfg.colText, fontFamily: FF, marginTop: "10px", letterSpacing: "0.5px" }),
-        ].filter(Boolean)),
-        el("div", {
-          flex: 1, display: "flex", flexDirection: "column",
-        }, [
-          el("div", { display: "flex", flexDirection: "column" }, [
-            el("div", { display: "flex", alignItems: "center", gap: "12px", marginBottom: "4px" }, [
-              d.ligaLogo ? img(d.ligaLogo, cfg.ligaLogoSize, cfg.ligaLogoSize) : null,
-              text(liga.toUpperCase(), { fontSize: `${cfg.ligaSize}px`, fontWeight: FW, color: cfg.colText, letterSpacing: "1px", fontFamily: FF }),
-            ].filter(Boolean)),
-            el("div", { display: "flex", alignItems: "center", gap: "14px" }, [
-              d.eqL.escudo ? img(d.eqL.escudo, cfg.equipoLogoSize, cfg.equipoLogoSize) : el("div", { width: cfg.equipoLogoSize, height: cfg.equipoLogoSize, display: "flex" }, []),
-              el("div", { display: "flex", flex: 1, justifyContent: "center", fontSize: `${cfg.scoreSize}px`, fontWeight: FW, color: cfg.colText, fontFamily: FF, lineHeight: 1, letterSpacing: "1px", whiteSpace: "nowrap" }, score),
-              d.eqV.escudo ? img(d.eqV.escudo, cfg.equipoLogoSize, cfg.equipoLogoSize) : el("div", { width: cfg.equipoLogoSize, height: cfg.equipoLogoSize, display: "flex" }, []),
-            ]),
-          ]),
-          el("div", { display: "flex", flex: cfg.statSpacerTop }, []),
-          el("div", { display: "flex", flexDirection: "column" }, [
-            statRow("⏱️", "MINUTOS", mins),
-            statRow("🏀", "PUNTOS", pts),
-            statRow("📊", "REBOTES", reb),
-            statRow("🤾", "ASISTENCIAS", ast),
-            statRow("🏆", "VALORACIÓN", val),
-          ]),
-          el("div", { display: "flex", flex: cfg.statSpacerBottom }, []),
-        ]),
-      ]),
-    ].filter(Boolean)),
-  ]);
-  return root;
-}
-
 const UMBRAL_ESPECIAL = 25;
+
+// Paleta del logo La Basketneta.
+const COL = {
+  azul: "#0f2e4f",
+  azul2: "#1e3a5f",
+  naranja: "#f97316",
+  turquesa: "#22d3ee",
+  morado: "#2d1b69",
+  moradoMid: "#4c1d95",
+  dorado: "#d97706",
+  dorado2: "#f59e0b",
+  dorado3: "#fde68a",
+  blanco: "#ffffff",
+  blancoApagado: "#e5e7eb",
+};
+
+const FONT_URLS = [
+  ["https://cdn.jsdelivr.net/npm/@fontsource/montserrat/files/montserrat-latin-400-normal.woff", 400],
+  ["https://cdn.jsdelivr.net/npm/@fontsource/montserrat/files/montserrat-latin-600-normal.woff", 600],
+  ["https://cdn.jsdelivr.net/npm/@fontsource/montserrat/files/montserrat-latin-800-normal.woff", 800],
+];
+const FF = "Montserrat";
 
 const PAIS_A_ISO2 = {
   "España":"es","Estados Unidos":"us","USA":"us","Francia":"fr","Alemania":"de","Italia":"it",
@@ -238,64 +53,247 @@ const PAIS_A_ISO2 = {
   "República Democrática del Congo":"cd",
 };
 
-function cardEspecial(d, baseUrl, variante = "azul") {
-  const BG = `${baseUrl}/share-card/especial-bg${variante === "dorado" ? "-dorado" : ""}.svg`;
-  const COL_LABEL = variante === "dorado" ? "#fef3c7" : "#fed7aa";
-  const COL_LINE = variante === "dorado" ? "#fde68a" : "#f97316";
-  const LOGO = `${baseUrl}/share-card/logo.png`;
-  const foto = fotoSinBg(d.jug.foto);
-  const nombre = (d.jug.nombre || "").toUpperCase();
-  const val = d.box.valoracion || 0;
-  const pts = d.box.puntos || 0;
-  const reb = d.box.reb_totales || 0;
-  const ast = d.box.asistencias || 0;
-  const rob = d.box.robos || 0;
-  const tap = d.box.tapones || 0;
-  const iso = PAIS_A_ISO2[d.jug.nacionalidad] || null;
-  const banderaUrl = iso ? `https://flagcdn.com/w80/${iso}.png` : null;
-  const escudo = d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo;
+function el(type, style, children) {
+  const props = { style };
+  if (children !== undefined) props.children = children;
+  return { type, props };
+}
+function img(src, w, h, style = {}) {
+  return { type: "img", props: { src, width: w, height: h, style: { objectFit: "contain", ...style } } };
+}
 
-  const FF = "Oswald";
-  const abs = (style) => ({ display: "flex", position: "absolute", ...style });
+function pct(a, i) { const A = Number(a) || 0, I = Number(i) || 0; return I ? Math.round(A / I * 1000) / 10 : 0; }
+function parseMin(m) {
+  if (m == null) return 0;
+  const s = String(m);
+  if (s.includes(":")) { const [a] = s.split(":"); return parseInt(a, 10) || 0; }
+  return Math.floor(Number(s) || 0);
+}
 
-  const stat = (left, num, label) => el("div", abs({
-    left: `${left}px`, top: "1010px", width: "140px", flexDirection: "column",
-    alignItems: "center", fontFamily: FF, color: "#ffffff",
-  }), [
-    el("div", { display: "flex", fontSize: "70px", fontWeight: 800, lineHeight: 1 }, String(num)),
-    el("div", { display: "flex", fontSize: "26px", fontWeight: 700, color: COL_LABEL, marginTop: "4px", letterSpacing: "2px" }, label),
+// Fix bug Caitlin Bickle (foto "/img/player-fallback.svg" devolvía PNG 0 bytes).
+function resolverFoto(foto, baseUrl) {
+  if (!foto) return null;
+  if (foto.startsWith("/img/player-fallback")) return null;
+  if (foto.startsWith("/")) return `${baseUrl}${foto}`;
+  if (foto.includes("assets.fiba.basketball/image/upload/")) {
+    return foto.replace("/image/upload/", "/image/upload/e_bgremoval,w_700,h_700,c_fit/");
+  }
+  return foto;
+}
+// Satori no procesa .gif; lo tratamos como no-escudo.
+function resolverEscudo(url) {
+  if (!url) return null;
+  if (/\.gif($|\?)/i.test(url)) return null;
+  return url;
+}
+
+function fmtFecha(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    const dia = String(d.getUTCDate()).padStart(2, "0");
+    const meses = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+    return `${dia} ${meses[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  } catch { return ""; }
+}
+
+function nombreCorto(n) {
+  if (!n) return "";
+  const limpio = n.replace(/\s+/g, " ").trim();
+  const prim = limpio.split(" ")[0] || limpio;
+  return prim.toUpperCase().slice(0, 12);
+}
+
+async function datos(jugadora, partido) {
+  const supa = createClient(SUPA_URL, SUPA_KEY);
+  const [j, p, bx] = await Promise.all([
+    supa.from("jugadoras").select("nombre,foto,nacionalidad").eq("id_jugadora", jugadora).maybeSingle(),
+    supa.from("partidos").select("id,fecha_hora,resultado_local,resultado_visitante,id_equipo_local,id_equipo_visitante,id_liga").eq("id", partido).maybeSingle(),
+    supa.from("partido_boxscore").select("*").eq("id_partido", partido).eq("id_jugadora", jugadora).maybeSingle(),
   ]);
+  if (!j.data || !p.data || !bx.data) return null;
+  const [eqs, liga] = await Promise.all([
+    supa.from("equipos").select("id_equipo,nombre,escudo").in("id_equipo", [p.data.id_equipo_local, p.data.id_equipo_visitante]),
+    supa.from("ligas").select("nombre,logo").eq("id_liga", p.data.id_liga).maybeSingle(),
+  ]);
+  const eqL = (eqs.data || []).find(e => e.id_equipo === p.data.id_equipo_local) || {};
+  const eqV = (eqs.data || []).find(e => e.id_equipo === p.data.id_equipo_visitante) || {};
+  return { jug: j.data, par: p.data, box: bx.data, eqL, eqV, liga: liga.data?.nombre || "", ligaLogo: liga.data?.logo || null };
+}
+
+function statStrip(stats, { numColor, labelColor, numSize = 60, labelSize = 18 }) {
+  return el("div", { display: "flex", width: "100%", justifyContent: "space-between", alignItems: "flex-start" },
+    stats.map(([label, val]) => el("div", {
+      display: "flex", flexDirection: "column", alignItems: "center", flex: 1,
+    }, [
+      el("div", { display: "flex", fontSize: `${numSize}px`, fontWeight: 800, color: numColor, lineHeight: 1, fontFamily: FF }, String(val)),
+      el("div", { display: "flex", fontSize: `${labelSize}px`, fontWeight: 600, color: labelColor, marginTop: "6px", letterSpacing: "2px", fontFamily: FF }, label),
+    ]))
+  );
+}
+
+function lineaTiros(d) {
+  const t3m = d.box.t3_anotados || 0, t3i = d.box.t3_intentados || 0;
+  const t2m = (d.box.tc_anotados || 0) - t3m;
+  const t2i = (d.box.tc_intentados || 0) - t3i;
+  const tlm = d.box.tl_anotados || 0, tli = d.box.tl_intentados || 0;
+  return `T2 ${t2m}/${t2i} (${pct(t2m,t2i)}%)  ·  T3 ${t3m}/${t3i} (${pct(t3m,t3i)}%)  ·  TL ${tlm}/${tli} (${pct(tlm,tli)}%)`;
+}
+
+function statsArr(d) {
+  return [
+    ["PTS", d.box.puntos || 0],
+    ["MIN", parseMin(d.box.minutos)],
+    ["REB", d.box.reb_totales || 0],
+    ["AST", d.box.asistencias || 0],
+    ["ROB", d.box.robos || 0],
+    ["TAP", d.box.tapones || 0],
+  ];
+}
+
+function marcadorLinea(d) {
+  const nL = nombreCorto(d.eqL.nombre), nV = nombreCorto(d.eqV.nombre);
+  const rL = d.par.resultado_local ?? "-", rV = d.par.resultado_visitante ?? "-";
+  return `${nL} ${rL} - ${rV} ${nV}`;
+}
+
+// Clásica 1:1 — fondo azul marino degradado, VAL protagonista.
+function cardClasica(d, baseUrl) {
+  const LOGO = `${baseUrl}/share-card/logo.png`;
+  const foto = resolverFoto(d.jug.foto, baseUrl);
+  const escudoJug = resolverEscudo(d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo);
+  const val = d.box.valoracion || 0;
+  const nombre = (d.jug.nombre || "").toUpperCase();
 
   return el("div", {
     width: "100%", height: "100%", display: "flex", position: "relative",
-    background: "transparent",
+    background: `linear-gradient(135deg, ${COL.azul} 0%, ${COL.azul2} 60%, ${COL.azul} 100%)`,
+    fontFamily: FF, color: COL.blanco,
   }, [
-    el("div", abs({ top: 0, left: 0, width: "1080px", height: "1350px" }), [
-      img(BG, 1080, 1350, { objectFit: "fill" }),
-    ]),
-    el("div", abs({ top: "70px", left: "490px", width: "100px", height: "100px" }), [
+    el("div", { display: "flex", position: "absolute", top: "30px", left: "490px", width: "100px", height: "100px" }, [
       img(LOGO, 100, 100),
     ]),
-    el("div", abs({ top: "220px", left: "110px", width: "280px", flexDirection: "column", fontFamily: FF, color: "#ffffff" }), [
-      el("div", { display: "flex", fontSize: "180px", fontWeight: 800, lineHeight: 0.9, letterSpacing: "-4px" }, String(val)),
-      el("div", { display: "flex", fontSize: "48px", fontWeight: 700, letterSpacing: "4px", marginTop: "10px" }, "VAL"),
+
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "40px", right: "40px", width: "400px", alignItems: "flex-end" }, [
+      d.liga ? el("div", { display: "flex", fontSize: "22px", fontWeight: 600, color: COL.turquesa, letterSpacing: "2px", marginBottom: "6px" }, d.liga.toUpperCase()) : null,
+      el("div", { display: "flex", fontSize: "28px", fontWeight: 800, color: COL.blanco, letterSpacing: "1px" }, marcadorLinea(d)),
+      el("div", { display: "flex", fontSize: "18px", fontWeight: 600, color: COL.blancoApagado, marginTop: "6px", letterSpacing: "1px" }, fmtFecha(d.par.fecha_hora)),
+    ].filter(Boolean)),
+
+    el("div", { display: "flex", position: "absolute", top: "150px", left: "40px", width: "480px", height: "600px", justifyContent: "center", alignItems: "flex-end" }, [
+      foto ? img(foto, 480, 600, { objectFit: "contain" }) :
+        (escudoJug ? img(escudoJug, 400, 400, { objectFit: "contain" }) : null),
+    ].filter(Boolean)),
+
+    el("div", {
+      display: "flex", position: "absolute", left: "40px", bottom: "260px", width: "480px", height: "160px",
+      background: `linear-gradient(to bottom, rgba(15,46,79,0) 0%, ${COL.azul} 100%)`,
+    }, []),
+
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "200px", right: "40px", width: "480px", alignItems: "center" }, [
+      el("div", { display: "flex", fontSize: "220px", fontWeight: 800, color: COL.blanco, lineHeight: 0.9, letterSpacing: "-6px" }, String(val)),
+      el("div", { display: "flex", fontSize: "32px", fontWeight: 600, color: COL.naranja, letterSpacing: "6px", marginTop: "4px" }, "VALORACIÓN"),
     ]),
-    foto ? el("div", abs({ top: "180px", left: "220px", width: "640px", height: "720px", justifyContent: "center", alignItems: "flex-end" }), [
-      img(foto, 640, 720, { objectFit: "contain" }),
+
+    el("div", { display: "flex", position: "absolute", top: "530px", right: "40px", width: "480px" }, [
+      statStrip(statsArr(d), { numColor: COL.blanco, labelColor: COL.turquesa, numSize: 52, labelSize: 18 }),
+    ]),
+
+    el("div", { display: "flex", position: "absolute", left: "40px", right: "40px", bottom: "230px", height: "2px", background: `linear-gradient(to right, ${COL.naranja}, ${COL.turquesa})` }, []),
+
+    el("div", { display: "flex", position: "absolute", left: "40px", bottom: "150px", right: "40px", fontSize: "54px", fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1 }, nombre),
+
+    el("div", { display: "flex", position: "absolute", left: "40px", bottom: "100px", right: "40px", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "1px" }, lineaTiros(d)),
+
+    el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: "40px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
+  ]);
+}
+
+// Shape "escudo" como SVG data URI (satori no soporta clip-path).
+function shapeEscudoSVG(defs) {
+  const path = "M 100 60 Q 100 20 140 20 L 940 20 Q 980 20 980 60 L 980 920 Q 980 1080 540 1320 Q 100 1080 100 920 Z";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350"><defs>${defs}</defs><path d="${path}" fill="url(#g)"/></svg>`;
+}
+function svgDataUri(svg) { return "data:image/svg+xml;utf8," + encodeURIComponent(svg); }
+function fondoEscudo(variante) {
+  if (variante === "dorado") {
+    const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="0.5" stop-color="#f59e0b"/><stop offset="1" stop-color="#d97706"/></linearGradient>`;
+    return svgDataUri(shapeEscudoSVG(defs));
+  }
+  const defs = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL.morado}"/><stop offset="0.6" stop-color="${COL.moradoMid}"/><stop offset="1" stop-color="${COL.azul}"/></linearGradient>`;
+  return svgDataUri(shapeEscudoSVG(defs));
+}
+
+function cardEscudo(d, baseUrl, variante) {
+  const dorado = variante === "dorado";
+  const LOGO = `${baseUrl}/share-card/logo.png`;
+  const foto = resolverFoto(d.jug.foto, baseUrl);
+  const escudoJug = resolverEscudo(d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo);
+  const val = d.box.valoracion || 0;
+  const nombre = (d.jug.nombre || "").toUpperCase();
+  const iso = PAIS_A_ISO2[d.jug.nacionalidad] || null;
+  const banderaUrl = iso ? `https://flagcdn.com/w80/${iso}.png` : null;
+
+  const colText = dorado ? "#422006" : COL.blanco;
+  const colLabel = dorado ? "#78350f" : COL.turquesa;
+  const colAccent = dorado ? COL.dorado : COL.naranja;
+  const colSombra = dorado ? "rgba(146,64,14,0.4)" : "rgba(0,0,0,0.5)";
+
+  return el("div", {
+    width: "100%", height: "100%", display: "flex", position: "relative",
+    background: "transparent", fontFamily: FF,
+  }, [
+    el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1350px" }, [
+      img(fondoEscudo(variante), 1080, 1350, { objectFit: "fill" }),
+    ]),
+
+    el("div", { display: "flex", position: "absolute", top: "60px", left: "490px", width: "100px", height: "100px" }, [
+      img(LOGO, 100, 100),
+    ]),
+
+    foto ? el("div", {
+      display: "flex", position: "absolute", top: "180px", left: "280px", width: "620px", height: "700px",
+      justifyContent: "center", alignItems: "flex-end",
+    }, [
+      img(foto, 620, 700, { objectFit: "contain" }),
+    ]) : (escudoJug ? el("div", {
+      display: "flex", position: "absolute", top: "260px", left: "340px", width: "500px", height: "500px",
+      justifyContent: "center", alignItems: "center",
+    }, [img(escudoJug, 500, 500, { objectFit: "contain" })]) : null),
+
+    foto ? el("div", {
+      display: "flex", position: "absolute", left: "280px", top: "770px", width: "620px", height: "130px",
+      background: `linear-gradient(to bottom, rgba(0,0,0,0) 0%, ${colSombra} 100%)`,
+    }, []) : null,
+
+    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "230px", left: "110px", width: "220px", alignItems: "flex-start" }, [
+      el("div", { display: "flex", fontSize: "160px", fontWeight: 800, color: colText, lineHeight: 0.9, letterSpacing: "-4px" }, String(val)),
+      el("div", { display: "flex", fontSize: "40px", fontWeight: 600, color: colAccent, letterSpacing: "6px", marginTop: "4px" }, "VAL"),
+    ]),
+
+    d.liga ? el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "190px", left: "110px", width: "280px" }, [
+      el("div", { display: "flex", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)),
     ]) : null,
-    el("div", abs({ top: "905px", left: 0, width: "1080px", justifyContent: "center", fontFamily: FF, color: "#ffffff", fontSize: "66px", fontWeight: 800, letterSpacing: "3px" }), nombre),
-    el("div", abs({ top: "985px", left: "140px", width: "800px", height: "4px", background: COL_LINE }), []),
-    el("div", abs({ top: "1140px", left: "140px", width: "800px", height: "4px", background: COL_LINE }), []),
-    stat(120, pts, "PTS"),
-    stat(300, reb, "REB"),
-    stat(470, ast, "AST"),
-    stat(640, rob, "ROB"),
-    stat(820, tap, "TAP"),
-    el("div", abs({ top: "1190px", left: 0, width: "1080px", justifyContent: "center", alignItems: "center", gap: "40px" }), [
-      banderaUrl ? img(banderaUrl, 80, 54) : el("div", { display: "flex", width: "80px", height: "54px" }, []),
-      d.ligaLogo ? img(d.ligaLogo, 80, 80) : el("div", { display: "flex", width: "80px", height: "80px" }, []),
-      escudo ? img(fotoSinBg(escudo), 90, 90) : el("div", { display: "flex", width: "90px", height: "90px" }, []),
+
+    el("div", { display: "flex", position: "absolute", top: "910px", left: "80px", right: "80px", justifyContent: "center", fontSize: "56px", fontWeight: 800, color: colText, letterSpacing: "3px", lineHeight: 1 }, nombre),
+
+    el("div", { display: "flex", position: "absolute", top: "990px", left: "80px", right: "80px", justifyContent: "center", fontSize: "24px", fontWeight: 600, color: dorado ? "#78350f" : COL.blancoApagado, letterSpacing: "1px" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
+
+    el("div", { display: "flex", position: "absolute", top: "1050px", left: "140px", width: "800px", height: "3px", background: colAccent }, []),
+
+    el("div", { display: "flex", position: "absolute", top: "1075px", left: "80px", right: "80px" }, [
+      statStrip(statsArr(d), { numColor: colText, labelColor: colLabel, numSize: 62, labelSize: 20 }),
     ]),
+
+    el("div", { display: "flex", position: "absolute", top: "1205px", left: "140px", width: "800px", height: "3px", background: colAccent }, []),
+
+    el("div", { display: "flex", position: "absolute", top: "1225px", left: 0, right: 0, justifyContent: "center", alignItems: "center", gap: "30px" }, [
+      banderaUrl ? img(banderaUrl, 60, 40) : null,
+      d.ligaLogo ? img(d.ligaLogo, 50, 50) : null,
+      escudoJug ? img(escudoJug, 60, 60) : null,
+    ].filter(Boolean)),
+
+    el("div", { display: "flex", position: "absolute", top: "1298px", left: 0, right: 0, justifyContent: "center", fontSize: "18px", fontWeight: 600, color: dorado ? "#78350f" : COL.turquesa, letterSpacing: "3px" }, "labasketneta.app"),
   ].filter(Boolean));
 }
 
@@ -313,35 +311,37 @@ export default async function handler(req) {
 
   const baseUrl = `${url.protocol}//${url.host}`;
   try {
-    const cfg = await loadConfig();
-    for (const [k, v] of url.searchParams.entries()) {
-      if (k === "jugadora" || k === "partido" || k === "preview" || k === "bust") continue;
-      if (k in cfg) {
-        const num = Number(v);
-        cfg[k] = isNaN(num) || v === "" ? v : num;
-      }
-    }
-
-    const fontList = FONT_URLS[cfg.fontFamily] || FONT_URLS["Oswald"];
     const [d, ...fonts] = await Promise.all([
       datos(jugadora, parseInt(partido, 10)),
-      ...fontList.map(([u]) => loadFont(u)),
+      ...FONT_URLS.map(([u]) => loadFont(u)),
     ]);
     if (!d) return new Response(JSON.stringify({ error: "sin datos (jugadora, partido o boxscore no existe)" }), { status: 404, headers: { "Content-Type": "application/json" } });
 
     const isPreview = url.searchParams.get("preview") === "1";
     const forzar = url.searchParams.get("estilo");
-    const esEspecial = forzar === "especial" || forzar === "doradoplus" || (forzar !== "dorada" && (d.box.valoracion || 0) >= UMBRAL_ESPECIAL);
-    const variante = forzar === "doradoplus" ? "dorado" : "azul";
-    const tree = esEspecial ? cardEspecial(d, baseUrl, variante) : card(d, baseUrl, cfg);
-    const [w, h] = esEspecial ? [1080, 1350] : [cfg.width, cfg.height];
+    const val = d.box.valoracion || 0;
+    let modo;
+    if (forzar === "dorada") modo = "clasica";
+    else if (forzar === "doradoplus") modo = "escudo_dorado";
+    else if (forzar === "especial") modo = val >= UMBRAL_ESPECIAL ? "escudo_especial" : "escudo_dorado";
+    else modo = val >= UMBRAL_ESPECIAL ? "escudo_especial" : "clasica";
+
+    let tree, w, h;
+    if (modo === "clasica") {
+      tree = cardClasica(d, baseUrl);
+      [w, h] = [1080, 1080];
+    } else {
+      tree = cardEscudo(d, baseUrl, modo === "escudo_dorado" ? "dorado" : "especial");
+      [w, h] = [1080, 1350];
+    }
+
     return new ImageResponse(tree, {
       width: w, height: h,
-      fonts: fonts.map((data, i) => ({ name: cfg.fontFamily, data, weight: fontList[i][1], style: "normal" })),
+      fonts: fonts.map((data, i) => ({ name: FF, data, weight: FONT_URLS[i][1], style: "normal" })),
       headers: { "cache-control": isPreview ? "no-store" : "public, max-age=60, s-maxage=60" },
     });
   } catch (e) {
     console.error("[card]", e.message);
-    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: e.message, stack: e.stack }), { status: 500, headers: { "Content-Type": "application/json" } });
   }
 }
