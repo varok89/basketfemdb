@@ -202,13 +202,14 @@ function cardClasica(d, baseUrl) {
     // Liga sola arriba-derecha
     d.liga ? el("div", { display: "flex", position: "absolute", top: "128px", right: "68px", width: "500px", justifyContent: "flex-end", fontSize: "24px", fontWeight: 600, color: COL.turquesa, letterSpacing: "4px" }, d.liga.toUpperCase().slice(0, 28)) : null,
 
-    // Foto pegada al borde izquierdo
+    // Foto pegada al borde izquierdo: wrapper div con máscara + <img> con objectFit:cover dentro
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "180px", left: 0, width: "540px", height: "720px",
-          backgroundImage: `url(${foto})`, backgroundSize: "540px 720px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
           maskImage: "radial-gradient(closest-side, black 58%, transparent 99%)",
-        }, [])
+        }, [
+          { type: "img", props: { src: foto, width: 540, height: 720, style: { width: "540px", height: "720px", objectFit: "cover", objectPosition: "top" } } }
+        ])
       : (escudoJug
           ? el("div", { display: "flex", position: "absolute", top: "340px", left: "70px", width: "400px", height: "400px" }, [
               { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { width: "400px", height: "400px", objectFit: "contain" } } },
@@ -255,10 +256,10 @@ function destellosSVG(n, seed, colors, sizes, w, h, opMin = 0.5, opMax = 0.95) {
   return out;
 }
 
-// Shape del escudo: rectángulo con esquinas redondeadas (72px arriba, 80px abajo).
-// Compromiso: la base elíptica 540/360 del mock Muse dejaba las stats en bottom:76 fuera
-// del shape (ancho ~664 a y=1274). Con rectángulo redondeado, las medidas del mock caben.
-const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 1270 Q 1080 1350 1000 1350 L 80 1350 Q 0 1350 0 1270 L 0 72 Q 0 0 72 0 Z";
+// Shape del escudo: esquinas superiores 72px, inferiores con curvas de radio 180px.
+// Compromiso: la elipse 540/360 del mock dejaba stats en bottom:76 fuera (ancho 664 a y=1274).
+// Con radio 180 abajo, a y=1274 el shape tiene ancho ~1014, caben las medidas del mock.
+const ESCUDO_PATH = "M 72 0 L 1008 0 Q 1080 0 1080 72 L 1080 1170 Q 1080 1350 900 1350 L 180 1350 Q 0 1350 0 1170 L 0 72 Q 0 0 72 0 Z";
 
 function fondoClasicaSVG() {
   const defs = `
@@ -405,13 +406,14 @@ function cardEscudo(d, baseUrl, variante) {
       el("div", { display: "flex", fontSize: "36px", fontWeight: 600, color: colAccent, letterSpacing: "8px", marginTop: "8px" }, "VAL"),
     ]),
 
-    // Foto pegada a la derecha
+    // Foto pegada a la derecha: wrapper div con máscara + <img> con objectFit:cover dentro
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "140px", right: "30px", width: "640px", height: "780px",
-          backgroundImage: `url(${foto})`, backgroundSize: "640px 780px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
           maskImage: "radial-gradient(closest-side, black 58%, transparent 99%)",
-        }, [])
+        }, [
+          { type: "img", props: { src: foto, width: 640, height: 780, style: { width: "640px", height: "780px", objectFit: "cover", objectPosition: "top" } } }
+        ])
       : (escudoJug
           ? el("div", { display: "flex", position: "absolute", top: "330px", right: "150px", width: "400px", height: "400px" }, [
               { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { width: "400px", height: "400px", objectFit: "contain" } } },
