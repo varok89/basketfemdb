@@ -177,8 +177,9 @@ function marcadorLinea(d) {
   return `${nL} ${rL} - ${rV} ${nV}`;
 }
 
-// Clásica 1:1 — layout mock aprobado Muse (HTML x2).
+// Clásica 1:1 — layout mock aprobado Muse (HTML 1080 real).
 function cardClasica(d, baseUrl) {
+  const LOGO = `${baseUrl}/share-card/logo.png`;
   const foto = resolverFoto(d.jug.foto, baseUrl);
   const escudoJug = resolverEscudo(d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo);
   const val = d.box.valoracion || 0;
@@ -188,20 +189,18 @@ function cardClasica(d, baseUrl) {
     width: "100%", height: "100%", display: "flex", position: "relative",
     background: "#0a2340", fontFamily: FF, color: COL.blanco,
   }, [
-    // Fondo SVG Clásica (base + bandas + líneas + destellos)
+    // Fondo SVG Clásica
     el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1080px" }, [
       img(fondoClasicaSVG(), 1080, 1080, { objectFit: "fill" }),
     ]),
 
-    // Logo texto centrado arriba
-    el("div", { display: "flex", position: "absolute", top: "36px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 800, color: COL.blanco, letterSpacing: "2px" }, "LA BASKETNETA"),
+    // Logo imagen centrado arriba
+    el("div", { display: "flex", position: "absolute", top: "24px", left: "490px", width: "100px", height: "100px" }, [
+      img(LOGO, 100, 100),
+    ]),
 
-    // Liga + marcador + fecha, 3 líneas a la derecha
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "128px", right: "68px", width: "500px", alignItems: "flex-end" }, [
-      d.liga ? el("div", { display: "flex", fontSize: "24px", fontWeight: 600, color: COL.turquesa, letterSpacing: "4px", marginBottom: "10px" }, d.liga.toUpperCase().slice(0, 28)) : null,
-      el("div", { display: "flex", fontSize: "26px", fontWeight: 600, color: COL.blanco, letterSpacing: "2px", marginBottom: "10px", whiteSpace: "nowrap" }, marcadorLinea(d)),
-      el("div", { display: "flex", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "2px" }, fmtFecha(d.par.fecha_hora)),
-    ].filter(Boolean)),
+    // Liga sola arriba-derecha
+    d.liga ? el("div", { display: "flex", position: "absolute", top: "128px", right: "68px", width: "500px", justifyContent: "flex-end", fontSize: "24px", fontWeight: 600, color: COL.turquesa, letterSpacing: "4px" }, d.liga.toUpperCase().slice(0, 28)) : null,
 
     // Foto pegada al borde izquierdo
     foto
@@ -216,19 +215,22 @@ function cardClasica(d, baseUrl) {
             ])
           : el("div", { display: "flex", position: "absolute", top: "360px", left: "110px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
 
-    // VAL a la derecha
-    el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "260px", right: "68px", width: "480px", alignItems: "flex-end" }, [
-      el("div", { display: "flex", fontSize: "168px", fontWeight: 800, color: COL.blanco, lineHeight: 0.95, letterSpacing: "-4px" }, String(val)),
-      el("div", { display: "flex", fontSize: "36px", fontWeight: 600, color: COL.naranja, letterSpacing: "8px", marginTop: "8px" }, "VALORACIÓN"),
-    ]),
+    // VAL a la derecha (top:260 right:68)
+    el("div", { display: "flex", position: "absolute", top: "260px", right: "68px", width: "480px", justifyContent: "flex-end", fontSize: "168px", fontWeight: 800, color: COL.blanco, lineHeight: 0.95, letterSpacing: "-4px" }, String(val)),
 
-    // Stats zona derecha, debajo del VAL
-    el("div", { display: "flex", position: "absolute", top: "600px", right: "48px", width: "500px" }, [
+    // VAL label "VALORACIÓN" (top:444 right:72)
+    el("div", { display: "flex", position: "absolute", top: "444px", right: "72px", width: "480px", justifyContent: "flex-end", fontSize: "36px", fontWeight: 600, color: COL.naranja, letterSpacing: "8px" }, "VALORACIÓN"),
+
+    // Stats zona interior (left:580 right:48 bottom:300)
+    el("div", { display: "flex", position: "absolute", left: "580px", right: "48px", bottom: "300px" }, [
       statStrip(statsArr(d), { numColor: COL.blanco, labelColor: COL.turquesa, numSize: 44, labelSize: 18 }),
     ]),
 
-    // Nombre abajo izquierda
+    // Nombre abajo izquierda (bottom:128 left:48)
     el("div", { display: "flex", position: "absolute", left: "48px", bottom: "128px", right: "48px", fontSize: `${fontSizeNombre(nombre, 50, 20)}px`, fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
+
+    // Marcador + fecha centrados abajo (bottom:184)
+    el("div", { display: "flex", position: "absolute", left: 0, right: 0, bottom: "184px", justifyContent: "center", fontSize: "26px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "2px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
 
     // Firma abajo derecha
     el("div", { display: "flex", position: "absolute", right: "48px", bottom: "24px", fontSize: "24px", fontWeight: 600, color: COL.turquesa, letterSpacing: "2px" }, "labasketneta.app"),
@@ -366,6 +368,7 @@ function fondoEscudo(variante) {
 
 function cardEscudo(d, baseUrl, variante) {
   const dorado = variante === "dorado";
+  const LOGO = `${baseUrl}/share-card/logo.png`;
   const foto = resolverFoto(d.jug.foto, baseUrl);
   const escudoJug = resolverEscudo(d.box.id_equipo === d.par.id_equipo_local ? d.eqL.escudo : d.eqV.escudo);
   const val = d.box.valoracion || 0;
@@ -385,8 +388,10 @@ function cardEscudo(d, baseUrl, variante) {
       img(fondoEscudo(variante), 1080, 1350, { objectFit: "fill" }),
     ]),
 
-    // Logo texto centrado arriba
-    el("div", { display: "flex", position: "absolute", top: "36px", left: 0, right: 0, justifyContent: "center", fontSize: "26px", fontWeight: 800, color: colText, letterSpacing: "2px" }, "LA BASKETNETA"),
+    // Logo imagen centrado arriba
+    el("div", { display: "flex", position: "absolute", top: "24px", left: "490px", width: "100px", height: "100px" }, [
+      img(LOGO, 100, 100),
+    ]),
 
     // Liga arriba izquierda
     d.liga ? el("div", { display: "flex", position: "absolute", top: "128px", left: "68px", width: "500px", fontSize: "24px", fontWeight: 600, color: colLabel, letterSpacing: "4px" }, d.liga.toUpperCase().slice(0, 26)) : null,
