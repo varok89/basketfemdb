@@ -133,7 +133,8 @@ function Tarjeta({ data, estilo, refNode, logoSrc }) {
 
       {foto && <div style={fotoStyle} />}
 
-      {logoSrc && <img src={logoSrc} alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto", background: "transparent" }} />}
+      {/* Clase card-logo: excepción del selector global de dark mode que fuerza background:#fff a las img. */}
+      {logoSrc && <img src={logoSrc} className="card-logo" alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto" }} />}
 
       {clasica ? (
         <>
