@@ -165,6 +165,12 @@ function iniciales(nombre, size, bgColor, textColor) {
   }, ini);
 }
 
+function fontSizeNombre(nombre, base, chars, factor = 0.9) {
+  const n = (nombre || "").length;
+  if (n <= chars) return base;
+  return Math.max(28, Math.floor(base * Math.pow(factor, Math.ceil((n - chars) / 3))));
+}
+
 function marcadorLinea(d) {
   const nL = nombreCorto(d.eqL.nombre), nV = nombreCorto(d.eqV.nombre);
   const rL = d.par.resultado_local ?? "-", rV = d.par.resultado_visitante ?? "-";
@@ -218,7 +224,7 @@ function cardClasica(d, baseUrl) {
 
     el("div", { display: "flex", position: "absolute", left: "40px", right: "40px", top: "850px", height: "2px", background: `linear-gradient(to right, ${COL.naranja}, ${COL.turquesa})` }, []),
 
-    el("div", { display: "flex", position: "absolute", left: "40px", top: "870px", right: "40px", fontSize: "54px", fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1 }, nombre),
+    el("div", { display: "flex", position: "absolute", left: "40px", top: "870px", right: "40px", fontSize: `${fontSizeNombre(nombre, 54, 18)}px`, fontWeight: 800, color: COL.blanco, letterSpacing: "2px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
 
     el("div", { display: "flex", position: "absolute", left: "40px", top: "935px", right: "40px", fontSize: "22px", fontWeight: 600, color: COL.blancoApagado, letterSpacing: "1px" }, lineaTiros(d)),
 
@@ -296,7 +302,7 @@ function cardEscudo(d, baseUrl, variante) {
     ]),
 
     // Nombre
-    el("div", { display: "flex", position: "absolute", top: "820px", left: "140px", right: "140px", justifyContent: "center", fontSize: "54px", fontWeight: 800, color: colText, letterSpacing: "3px", lineHeight: 1 }, nombre),
+    el("div", { display: "flex", position: "absolute", top: "820px", left: "80px", right: "80px", justifyContent: "center", fontSize: `${fontSizeNombre(nombre, 54, 20)}px`, fontWeight: 800, color: colText, letterSpacing: "3px", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }, nombre),
 
     // Marcador + fecha
     el("div", { display: "flex", position: "absolute", top: "895px", left: "140px", right: "140px", justifyContent: "center", fontSize: "22px", fontWeight: 600, color: dorado ? "#fde68a" : COL.blancoApagado, letterSpacing: "1px", whiteSpace: "nowrap" }, `${marcadorLinea(d)}  ·  ${fmtFecha(d.par.fecha_hora)}`),
@@ -365,7 +371,7 @@ export default async function handler(req) {
     return new ImageResponse(tree, {
       width: w, height: h,
       fonts: fonts.map((data, i) => ({ name: FF, data, weight: FONT_URLS[i][1], style: "normal" })),
-      headers: { "cache-control": isPreview ? "no-store" : "public, max-age=60, s-maxage=60" },
+      headers: { "cache-control": isPreview ? "no-store" : "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
     });
   } catch (e) {
     console.error("[card]", e.message);
