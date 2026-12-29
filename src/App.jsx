@@ -1078,6 +1078,7 @@ function AnalyticsPanel({onClose}){
   const [loading,setLoading]=useState(true);
   const [err,setErr]=useState("");
   const [snapshots,setSnapshots]=useState([]);
+  const [nonce,setNonce]=useState(0);
   useEffect(()=>{
     (async()=>{
       const {data:s}=await supabase.from("visitas_snapshot_vercel").select("*").order("periodo_hasta",{ascending:false});
@@ -1177,7 +1178,7 @@ function AnalyticsPanel({onClose}){
       setLoading(false);
     })();
     return ()=>{cancel=true;};
-  },[dias,snapshots]);
+  },[dias,snapshots,nonce]);
   const chartH=160,chartW=760,padL=40,padR=10,padT=10,padB=22;
   const plotW=chartW-padL-padR,plotH=chartH-padT-padB;
   const maxRaw=data?Math.max(1,...data.serieVisitas,...data.serieSesiones):1;
@@ -1199,6 +1200,7 @@ function AnalyticsPanel({onClose}){
             {[7,30,90,365].map(d=>
               <button key={d} onClick={()=>setDias(d)} style={{padding:"7px 12px",borderRadius:"10px",border:dias===d?"1.5px solid #9333ea":"1.5px solid var(--fx-border)",background:dias===d?"#9333ea":"#fff",color:dias===d?"#fff":"#475569",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>{d>=365?"1 año":`${d} días`}</button>
             )}
+            <button onClick={()=>setNonce(n=>n+1)} disabled={loading} style={{padding:"7px 10px",borderRadius:"10px",border:"1.5px solid var(--fx-border)",background:"var(--fx-card)",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:loading?"wait":"pointer",opacity:loading?0.6:1}} title="Recargar">↻</button>
             <button onClick={onClose} style={{padding:"7px 14px",borderRadius:"10px",border:"1.5px solid var(--fx-border)",background:"var(--fx-card)",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Cerrar</button>
           </div>
         </div>
@@ -1208,8 +1210,19 @@ function AnalyticsPanel({onClose}){
             <b>{s.periodo_desde} → {s.periodo_hasta}</b>: {s.visitantes?.toLocaleString(locale())} visitantes · {s.pageviews?.toLocaleString(locale())} pageviews · rebote {s.bounce_rate}%
           </div>)}
         </div>}
-        {loading&&<div style={{padding:"40px",textAlign:"center",color:"var(--fx-muted2)"}}>Cargando…</div>}
-        {err&&<div style={{padding:"20px",background:"var(--fx-red-bg)",border:"1.5px solid #fecaca",borderRadius:"12px",color:"var(--fx-red-text)"}}>❌ {err}</div>}
+        {loading&&!data&&<>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:"12px",marginBottom:"16px"}}>
+            {Array.from({length:4}).map((_,i)=><div key={i} className="bfdb-skel" style={{height:"78px",borderRadius:"12px"}}/>)}
+          </div>
+          <div className="bfdb-skel" style={{height:"180px",borderRadius:"14px",marginBottom:"16px"}}/>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:"16px"}}>
+            {Array.from({length:4}).map((_,i)=><div key={i} className="bfdb-skel" style={{height:"220px",borderRadius:"14px"}}/>)}
+          </div>
+        </>}
+        {err&&<div style={{padding:"20px",background:"var(--fx-red-bg)",border:"1.5px solid #fecaca",borderRadius:"12px",color:"var(--fx-red-text)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",flexWrap:"wrap"}}>
+          <span>❌ {err}</span>
+          <button onClick={()=>setNonce(n=>n+1)} style={{padding:"6px 12px",borderRadius:"8px",border:"1.5px solid #fecaca",background:"#fff",color:"#b91c1c",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Reintentar</button>
+        </div>}
         {data&&<>
           <div style={{fontSize:"11px",color:"var(--fx-muted)",marginBottom:"10px"}}>Actualizado {data.updatedAt.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit"})}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:"12px",marginBottom:"16px"}}>
@@ -1268,19 +1281,31 @@ function AnalyticsPanel({onClose}){
               </>}
             </svg>
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:"16px"}}>
+          <AnalyticsSection titulo="📄 Audiencia">
             <TablaTop titulo="Top páginas" filas={data.topPaths}/>
+            <TablaTop titulo="Top referrers" filas={data.topRefs}/>
+          </AnalyticsSection>
+          <AnalyticsSection titulo="🌍 Geografía">
             <TablaTop titulo="Top países" filas={data.topPais}/>
             <TablaTop titulo="Top ciudades" filas={data.topCiudad}/>
-            <TablaTop titulo="Top referrers" filas={data.topRefs}/>
+          </AnalyticsSection>
+          <AnalyticsSection titulo="💻 Tecnología">
             <TablaTop titulo="Dispositivo" filas={data.topDisp}/>
             <TablaTop titulo="Navegador" filas={data.topBrow}/>
-            {data.topEventos.length>0&&<TablaTop titulo="🎯 Eventos custom" filas={data.topEventos}/>}
-          </div>
+          </AnalyticsSection>
+          {data.topEventos.length>0&&<AnalyticsSection titulo="🎯 Eventos custom">
+            <TablaTop titulo="Eventos" filas={data.topEventos}/>
+          </AnalyticsSection>}
         </>}
       </div>
     </div>
   );
+}
+function AnalyticsSection({titulo,children}){
+  return <section style={{marginTop:"18px"}}>
+    <h2 style={{fontSize:"13px",fontWeight:800,color:"var(--fx-muted)",textTransform:"uppercase",letterSpacing:"0.5px",margin:"0 0 10px 0"}}>{titulo}</h2>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:"16px"}}>{children}</div>
+  </section>;
 }
 function MetricCard({label,value,delta,spark}){
   const max=spark&&spark.length?Math.max(1,...spark):1;
