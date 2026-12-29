@@ -117,7 +117,7 @@ function Tarjeta({ data, estilo, refNode }) {
 
       {foto && <div style={fotoStyle} />}
 
-      <img src="/share-card/logo.png" alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto", background: "transparent" }} />
+      <img src={`${typeof window !== "undefined" ? window.location.origin : ""}/share-card/logo.png`} alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto", background: "transparent" }} />
 
       {clasica ? (
         <>
