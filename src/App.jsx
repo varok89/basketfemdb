@@ -1202,11 +1202,11 @@ function AnalyticsPanel({onClose}){
         totalPrev=prevClean.length;
         sesPrev=new Set(prevClean.map(r=>r.session_id)).size;
       }catch{}
-      // Heatmap día de semana (0=Dom) × hora UTC
+      // Heatmap día de semana (0=Dom) × hora local del navegador.
       const heat=Array.from({length:7},()=>new Array(24).fill(0));
       for(const r of pageviewsClean){
         const d=new Date(r.created_at);
-        heat[d.getUTCDay()][d.getUTCHours()]++;
+        heat[d.getDay()][d.getHours()]++;
       }
       const pathsSet=new Set([...Object.keys(byPath),...Object.keys(byPathPrev)]);
       const movers=[];
@@ -1218,7 +1218,9 @@ function AnalyticsPanel({onClose}){
       movers.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
       const topMovers=movers.slice(0,8);
       const pct=(curr,prev)=>prev>0?Math.round(((curr-prev)/prev)*100):null;
-      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,topMovers,heat,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
+      // KPI = solo rango actual (sin snapshots). Delta coherente con el KPI.
+      // extraTotal/extraSes (snapshots Vercel) se muestran aparte en el banner 📦.
+      setData({total:pageviewsClean.length,brutas:rows?.length||0,ses:totalSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,topMovers,heat,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
       setLoading(false);
     })();
     return ()=>{cancel=true;};
@@ -1257,11 +1259,17 @@ function AnalyticsPanel({onClose}){
         {customOpen&&<div style={{background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"12px",marginBottom:"14px",display:"flex",gap:"10px",alignItems:"center",flexWrap:"wrap"}}>
           <label style={{fontSize:"12px",color:"var(--fx-label)",fontWeight:700}}>Desde <input type="date" id="an-desde" defaultValue={custom?.desde||new Date(Date.now()-30*24*3600*1000).toISOString().slice(0,10)} style={{marginLeft:"6px",padding:"4px 6px",border:"1px solid var(--fx-border)",borderRadius:"6px"}}/></label>
           <label style={{fontSize:"12px",color:"var(--fx-label)",fontWeight:700}}>Hasta <input type="date" id="an-hasta" defaultValue={custom?.hasta||new Date().toISOString().slice(0,10)} style={{marginLeft:"6px",padding:"4px 6px",border:"1px solid var(--fx-border)",borderRadius:"6px"}}/></label>
-          <button onClick={()=>{const d=document.getElementById("an-desde").value,h=document.getElementById("an-hasta").value;if(d&&h&&d<=h){setCustom({desde:d,hasta:h});setCustomOpen(false);}}} style={{padding:"6px 12px",borderRadius:"8px",border:"none",background:"#9333ea",color:"#fff",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Aplicar</button>
+          <button onClick={()=>{
+            const d=document.getElementById("an-desde").value,h=document.getElementById("an-hasta").value;
+            if(!d||!h||d>h)return;
+            const dias=Math.round((new Date(h)-new Date(d))/(24*3600*1000))+1;
+            if(dias>365){alert("Rango máximo: 365 días.");return;}
+            setCustom({desde:d,hasta:h});setCustomOpen(false);
+          }} style={{padding:"6px 12px",borderRadius:"8px",border:"none",background:"#9333ea",color:"#fff",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Aplicar</button>
           {custom&&<button onClick={()=>{setCustom(null);setCustomOpen(false);}} style={{padding:"6px 12px",borderRadius:"8px",border:"1.5px solid var(--fx-border)",background:"transparent",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Limpiar</button>}
         </div>}
         {snapshots.length>0&&<div style={{background:"#eef2ff",border:"1.5px solid #c7d2fe",borderRadius:"12px",padding:"12px 14px",marginBottom:"14px"}}>
-          <div style={{fontSize:"12px",fontWeight:800,color:"#4338ca",marginBottom:"6px"}}>📦 Histórico Vercel {dias>=30?"(sumado en los totales)":"(no incluido — rango < 30 días)"}</div>
+          <div style={{fontSize:"12px",fontWeight:800,color:"#4338ca",marginBottom:"6px"}}>📦 Histórico Vercel (aparte del rango actual, sumado a los rankings top)</div>
           {snapshots.map(s=><div key={s.id} style={{fontSize:"12px",color:"#3730a3",lineHeight:"1.5"}}>
             <b>{s.periodo_desde} → {s.periodo_hasta}</b>: {s.visitantes?.toLocaleString(locale())} visitantes · {s.pageviews?.toLocaleString(locale())} pageviews · rebote {s.bounce_rate}%
           </div>)}
@@ -1287,7 +1295,7 @@ function AnalyticsPanel({onClose}){
             <MetricCard label="Anónimas" value={data.anon.toLocaleString(locale())}/>
             <MetricCard label="Logueadas" value={data.auth.toLocaleString(locale())}/>
             {data.totalEventos>0&&<MetricCard label="Eventos custom" value={data.totalEventos.toLocaleString(locale())}/>}
-            {data.brutas>data.total+data.totalEventos&&<MetricCard label="Bots filtrados" value={Math.max(0,data.brutas-data.total-data.totalEventos).toLocaleString(locale())}/>}
+            {data.brutas>data.total+data.totalEventos&&<MetricCard label="Bots filtrados" value={(data.brutas-data.total-data.totalEventos).toLocaleString(locale())}/>}
           </div>
           <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",marginBottom:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px",flexWrap:"wrap",gap:"6px"}}>
@@ -1304,6 +1312,8 @@ function AnalyticsPanel({onClose}){
               <span style={{display:"inline-flex",alignItems:"center",gap:"4px",opacity:0.7}}><span style={{width:10,height:0,borderTop:"2px dashed #94a3b8",display:"inline-block"}}/>Periodo anterior</span>
             </div>
             <svg viewBox={`0 0 ${chartW} ${chartH}`} style={{width:"100%",height:"auto",display:"block"}}
+              role="img"
+              aria-label={`Actividad ${custom?`${custom.desde} a ${custom.hasta}`:`últimos ${dias} días`}. Pageviews: ${data.total.toLocaleString(locale())}${data.deltaVis!=null?`, ${data.deltaVis>=0?"+":""}${data.deltaVis}% vs periodo anterior`:""}. Sesiones: ${data.ses.toLocaleString(locale())}${data.deltaSes!=null?`, ${data.deltaSes>=0?"+":""}${data.deltaSes}% vs periodo anterior`:""}.`}
               onMouseMove={e=>{
                 const svg=e.currentTarget;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
                 const cp=pt.matrixTransform(svg.getScreenCTM().inverse());
@@ -1383,7 +1393,7 @@ function HeatMap({heat}){
   const max=Math.max(1,...heat.flat());
   const cell=(v)=>{const i=v/max;return v===0?"var(--fx-hover)":`rgba(147,51,234,${0.15+i*0.85})`;};
   return <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)",gridColumn:"1 / -1"}}>
-    <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)",marginBottom:"10px"}}>Día de semana × hora UTC (pageviews del rango)</div>
+    <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)",marginBottom:"10px"}}>Día de semana × hora local (pageviews del rango)</div>
     <div style={{overflowX:"auto"}}>
       <div style={{display:"grid",gridTemplateColumns:"32px repeat(24,minmax(16px,1fr))",gap:"2px",minWidth:"500px"}}>
         <div/>{Array.from({length:24}).map((_,h)=><div key={h} style={{fontSize:"9px",color:"var(--fx-muted)",textAlign:"center",fontVariantNumeric:"tabular-nums"}}>{h}</div>)}
@@ -1393,7 +1403,7 @@ function HeatMap({heat}){
         ])}
       </div>
     </div>
-    <div style={{fontSize:"10px",color:"var(--fx-muted)",marginTop:"8px"}}>Más oscuro = más tráfico. Horas en UTC.</div>
+    <div style={{fontSize:"10px",color:"var(--fx-muted)",marginTop:"8px"}}>Más oscuro = más tráfico. Hora local del navegador.</div>
   </div>;
 }
 function TopMovers({filas}){
