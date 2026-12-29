@@ -211,12 +211,6 @@ function cardClasica(d, baseUrl) {
         foto ? { type: "img", props: { src: foto, width: 480, height: 700, style: { position: "absolute", top: 0, left: 0, width: "480px", height: "700px", objectFit: "cover", objectPosition: "top" } } } :
           (escudoJug ? { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { position: "absolute", top: "80px", left: "40px", width: "400px", height: "400px", objectFit: "contain" } } } :
             el("div", { display: "flex", position: "absolute", top: "150px", left: "80px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
-        // Fundido radial — desvanece la foto en los 4 lados al color local del fondo
-        el("div", {
-          display: "flex", position: "absolute", top: 0, left: 0, width: "480px", height: "700px",
-          backgroundImage: `radial-gradient(ellipse 65% 60% at 50% 40%, rgba(14,40,74,0) 0%, rgba(14,40,74,0) 55%, rgba(14,40,74,1) 100%)`,
-        }, []),
-        // Refuerzo inferior para que la foto cierre bien contra el bloque de nombre
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "230px",
           backgroundImage: `linear-gradient(to bottom, rgba(14,40,74,0) 0%, rgba(14,40,74,1) 100%)`,
@@ -409,14 +403,6 @@ function cardEscudo(d, baseUrl, variante) {
         foto ? { type: "img", props: { src: foto, width: 620, height: 720, style: { position: "absolute", top: 0, left: 0, width: "620px", height: "720px", objectFit: "cover", objectPosition: "top" } } } :
           (escudoJug ? { type: "img", props: { src: escudoJug, width: 500, height: 500, style: { position: "absolute", top: "110px", left: "60px", width: "500px", height: "500px", objectFit: "contain" } } } :
             el("div", { display: "flex", position: "absolute", top: "180px", left: "130px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
-        // Fundido radial — desvanece la foto en los 4 lados al color local del fondo
-        el("div", {
-          display: "flex", position: "absolute", top: 0, left: 0, width: "620px", height: "720px",
-          backgroundImage: dorado
-            ? `radial-gradient(ellipse 62% 58% at 50% 40%, rgba(201,147,43,0) 0%, rgba(201,147,43,0) 55%, rgba(201,147,43,1) 100%)`
-            : `radial-gradient(ellipse 62% 58% at 50% 40%, rgba(32,32,92,0) 0%, rgba(32,32,92,0) 55%, rgba(32,32,92,1) 100%)`,
-        }, []),
-        // Refuerzo inferior
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "240px",
           backgroundImage: dorado
