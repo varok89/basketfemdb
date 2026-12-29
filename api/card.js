@@ -213,7 +213,7 @@ function cardClasica(d, baseUrl) {
             el("div", { display: "flex", position: "absolute", top: "150px", left: "80px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "230px",
-          backgroundImage: `linear-gradient(to bottom, rgba(10,35,64,0) 0%, rgba(10,35,64,1) 100%)`,
+          backgroundImage: `linear-gradient(to bottom, rgba(14,40,74,0) 0%, rgba(14,40,74,1) 100%)`,
         }, []),
       ]),
     ]),
@@ -406,8 +406,8 @@ function cardEscudo(d, baseUrl, variante) {
         el("div", {
           display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "240px",
           backgroundImage: dorado
-            ? `linear-gradient(to bottom, rgba(110,69,12,0) 0%, rgba(110,69,12,1) 100%)`
-            : `linear-gradient(to bottom, rgba(15,46,79,0) 0%, rgba(15,46,79,1) 100%)`,
+            ? `linear-gradient(to bottom, rgba(243,210,122,0) 0%, rgba(201,147,43,1) 100%)`
+            : `linear-gradient(to bottom, rgba(42,10,94,0) 0%, rgba(32,32,92,1) 100%)`,
         }, []),
       ]),
     ]),
