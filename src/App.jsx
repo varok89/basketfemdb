@@ -709,11 +709,11 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
           {(ultJornada.length>0||proxJornada.length>0)&&<div style={{display:"grid",gridTemplateColumns:ultJornada.length&&proxJornada.length?"1fr 1fr":"1fr",gap:"12px",marginBottom:"12px"}}>
             {ultJornada.length>0&&<div>
               <div style={{fontSize:"11px",fontWeight:700,color:"var(--fx-muted2)",marginBottom:"6px"}}>{t("favs.last_matchday")} · {fmtDay(ultJornada[0].fecha_hora)}</div>
-              {ultJornada.slice(0,7).map(p=><MiniPartido key={p.id} p={p}/>)}
+              {ultJornada.slice(0,10).map(p=><MiniPartido key={p.id} p={p}/>)}
             </div>}
             {proxJornada.length>0&&<div>
               <div style={{fontSize:"11px",fontWeight:700,color:"var(--fx-muted2)",marginBottom:"6px"}}>{t("favs.next_matchday")} · {fmtDay(proxJornada[0].fecha_hora)}</div>
-              {proxJornada.slice(0,7).map(p=><MiniPartido key={p.id} p={p} hideMeta/>)}
+              {proxJornada.slice(0,10).map(p=><MiniPartido key={p.id} p={p} hideMeta/>)}
             </div>}
           </div>}
           {clasi.length>0&&<div>
