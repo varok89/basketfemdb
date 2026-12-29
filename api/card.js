@@ -209,7 +209,7 @@ function cardClasica(d, baseUrl) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "130px", left: "40px", width: "480px", height: "700px",
-          backgroundImage: `url(${foto})`, backgroundSize: "cover", backgroundPosition: "top center",
+          backgroundImage: `url(${foto})`, backgroundSize: "480px 700px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
           maskImage: "radial-gradient(ellipse at center, black 55%, transparent 98%)",
         }, [])
       : (escudoJug
@@ -401,7 +401,7 @@ function cardEscudo(d, baseUrl, variante) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "170px", left: "470px", width: "490px", height: "680px",
-          backgroundImage: `url(${foto})`, backgroundSize: "cover", backgroundPosition: "top center",
+          backgroundImage: `url(${foto})`, backgroundSize: "490px 680px", backgroundRepeat: "no-repeat", backgroundPosition: "top center",
           maskImage: "radial-gradient(ellipse at center, black 55%, transparent 98%)",
         }, [])
       : (escudoJug
