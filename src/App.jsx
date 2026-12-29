@@ -1168,7 +1168,12 @@ function AnalyticsPanel({onClose}){
       const totalEventos=topEventos.reduce((a,[,n])=>a+n,0);
       const pageviewsClean=clean.filter(r=>!r.evento);
       const totalSes=new Set(pageviewsClean.map(r=>r.session_id)).size;
-      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes});
+      const mid=Math.floor(dayKeys.length/2);
+      const sum=a=>a.reduce((x,y)=>x+y,0);
+      const vPrev=sum(serieVisitas.slice(0,mid)),vCurr=sum(serieVisitas.slice(mid));
+      const sPrev=sum(serieSesiones.slice(0,mid)),sCurr=sum(serieSesiones.slice(mid));
+      const pct=(curr,prev)=>prev>0?Math.round(((curr-prev)/prev)*100):null;
+      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,deltaVis:pct(vCurr,vPrev),deltaSes:pct(sCurr,sPrev),updatedAt:new Date()});
       setLoading(false);
     })();
     return ()=>{cancel=true;};
@@ -1206,13 +1211,14 @@ function AnalyticsPanel({onClose}){
         {loading&&<div style={{padding:"40px",textAlign:"center",color:"var(--fx-muted2)"}}>Cargando…</div>}
         {err&&<div style={{padding:"20px",background:"var(--fx-red-bg)",border:"1.5px solid #fecaca",borderRadius:"12px",color:"var(--fx-red-text)"}}>❌ {err}</div>}
         {data&&<>
+          <div style={{fontSize:"11px",color:"var(--fx-muted)",marginBottom:"10px"}}>Actualizado {data.updatedAt.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit"})}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:"12px",marginBottom:"16px"}}>
-            <MetricCard label="Pageviews" value={data.total.toLocaleString(locale())}/>
-            <MetricCard label="Sesiones únicas" value={data.ses.toLocaleString(locale())}/>
+            <MetricCard label="Pageviews" value={data.total.toLocaleString(locale())} delta={data.deltaVis} spark={data.serieVisitas}/>
+            <MetricCard label="Sesiones únicas" value={data.ses.toLocaleString(locale())} delta={data.deltaSes} spark={data.serieSesiones}/>
             <MetricCard label="Anónimas" value={data.anon.toLocaleString(locale())}/>
             <MetricCard label="Logueadas" value={data.auth.toLocaleString(locale())}/>
             {data.totalEventos>0&&<MetricCard label="Eventos custom" value={data.totalEventos.toLocaleString(locale())}/>}
-            {data.brutas!==data.total+data.totalEventos&&<MetricCard label="Bots filtrados" value={(data.brutas-data.total-data.totalEventos).toLocaleString(locale())}/>}
+            {data.brutas>data.total+data.totalEventos&&<MetricCard label="Bots filtrados" value={Math.max(0,data.brutas-data.total-data.totalEventos).toLocaleString(locale())}/>}
           </div>
           <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",marginBottom:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px",flexWrap:"wrap",gap:"6px"}}>
@@ -1276,10 +1282,18 @@ function AnalyticsPanel({onClose}){
     </div>
   );
 }
-function MetricCard({label,value}){
+function MetricCard({label,value,delta,spark}){
+  const max=spark&&spark.length?Math.max(1,...spark):1;
+  const pts=spark?spark.map((v,i)=>`${(i/(spark.length-1||1))*100},${30-(v/max)*28}`).join(" "):"";
+  const deltaColor=delta>0?"#059669":delta<0?"#dc2626":"var(--fx-muted)";
+  const deltaArrow=delta>0?"▲":delta<0?"▼":"·";
   return <div style={{background:"var(--fx-card)",borderRadius:"12px",padding:"14px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
     <div style={{fontSize:"11px",fontWeight:700,color:"var(--fx-muted)",textTransform:"uppercase",letterSpacing:"0.5px"}}>{label}</div>
-    <div style={{fontSize:"22px",fontWeight:800,color:"var(--fx-text)",marginTop:"4px"}}>{value}</div>
+    <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",gap:"8px",marginTop:"4px"}}>
+      <div style={{fontSize:"22px",fontWeight:800,color:"var(--fx-text)",fontVariantNumeric:"tabular-nums"}}>{value}</div>
+      {spark&&spark.length>1&&<svg viewBox="0 0 100 30" style={{width:"60px",height:"22px",opacity:0.7}} preserveAspectRatio="none"><polyline fill="none" stroke="#9333ea" strokeWidth="2" points={pts}/></svg>}
+    </div>
+    {delta!=null&&<div style={{fontSize:"11px",fontWeight:700,color:deltaColor,marginTop:"4px"}} title="Segunda mitad vs primera mitad del rango">{deltaArrow} {Math.abs(delta)}% vs periodo anterior</div>}
   </div>;
 }
 function TablaTop({titulo,filas,limite=10}){
@@ -1300,7 +1314,10 @@ function TablaTop({titulo,filas,limite=10}){
             {fm&&<img loading="lazy" decoding="async" src={`https://flagcdn.com/w20/${fm[1]}.png`} alt={fm[1]} style={{width:16,height:12,borderRadius:2,flexShrink:0}}/>}
             <span style={{overflow:"hidden",textOverflow:"ellipsis"}}>{fm?fm[2]:k}</span>
           </span>
-          <b style={{color:"var(--fx-text)"}}>{n.toLocaleString(locale())}</b>
+          <span style={{display:"inline-flex",gap:"6px",alignItems:"baseline",fontVariantNumeric:"tabular-nums"}}>
+            <span style={{color:"var(--fx-muted)",fontSize:"11px"}}>{((n/tot)*100).toFixed(1)}%</span>
+            <b style={{color:"var(--fx-text)"}}>{n.toLocaleString(locale())}</b>
+          </span>
         </div>
         <div style={{height:"4px",background:"var(--fx-hover)",borderRadius:"2px",marginTop:"2px"}}>
           <div style={{height:"100%",background:"#9333ea",width:`${(n/tot)*100}%`,borderRadius:"2px"}}/>
