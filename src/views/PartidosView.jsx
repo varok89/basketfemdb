@@ -2725,7 +2725,7 @@ function ClasificacionLoader({cLiga,cTemporada,partidosGlobal,...rest}){
   return <ClasificacionGrupos partidos={ps} ligaId={cLiga} temporada={cTemporada} {...rest}/>;
 }
 
-function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInicial,onBack,onGoToTeam,onOpenPartido,onVistaChange,mvps,players,onGoToPlayer,equiposNombres,onOpenCalcCopa}){
+function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInicial,onBack,onGoToTeam,onOpenPartido,onVistaChange,mvps,players,onGoToPlayer,equiposNombres}){
   const t = useT();
   const equipoMapBase=useMemo(()=>{const m={};equipos.forEach(e=>m[e.id_equipo]=e);return m;},[equipos]);
   // Nombres y escudos históricos: cada equipo se resuelve a cómo se llamaba en ESTA temporada
@@ -2827,12 +2827,8 @@ function ClasificacionGrupos({partidos,equipos,ligas,ligaId,temporada,vistaInici
       <button onClick={onBack} style={{background:"none",border:"none",color:"#9333ea",fontWeight:700,fontSize:"15px",cursor:"pointer",padding:"0 0 16px"}}>← Volver</button>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",flexWrap:"wrap",margin:"0 0 20px"}}>
         <h1 style={{fontWeight:800,fontSize:"20px",color:"var(--fx-text)",margin:0}}>🏆 Clasificación</h1>
-        {ligaId==="L001"&&temporada==="2026-27"&&onOpenCalcCopa&&(
+        {ligaId==="L001"&&temporada==="2026-27"&&(
           <div style={{display:"flex",gap:"8px",flexWrap:"wrap"}}>
-            <button onClick={()=>onOpenCalcCopa()}
-              style={{background:"#fef3c7",color:"#b45309",border:"1.5px solid #fde68a",borderRadius:"10px",padding:"7px 12px",fontSize:"12px",fontWeight:700,cursor:"pointer"}}>
-              📊 Calculadora Copa
-            </button>
             <a href="/top10/index.html"
               style={{display:"inline-flex",alignItems:"center",gap:"6px",background:"#ffedd5",color:"#9a3412",border:"1.5px solid #fdba74",borderRadius:"10px",padding:"7px 12px",fontSize:"12px",fontWeight:700,textDecoration:"none"}}>
               <Trophy size={14}/> Mi top 10 de 2026
