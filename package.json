@@ -7,6 +7,7 @@
     "@supabase/supabase-js": "^2.39.0",
     "@vercel/analytics": "^1.5.0",
     "@vercel/og": "^0.6.5",
+    "html-to-image": "^2.3.78",
     "lucide-react": "^1.96.0",
     "react": "18.2.0",
     "react-dom": "18.2.0"
