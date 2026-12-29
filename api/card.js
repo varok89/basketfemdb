@@ -190,7 +190,7 @@ function cardClasica(d, baseUrl) {
     background: "#0a2340", fontFamily: FF, color: COL.blanco,
   }, [
     // Fondo SVG Clásica
-    el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1080px" }, [
+    el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1080px", zIndex: 1 }, [
       img(fondoClasicaSVG(), 1080, 1080, { objectFit: "fill" }),
     ]),
 
@@ -206,7 +206,8 @@ function cardClasica(d, baseUrl) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "180px", left: 0, width: "540px", height: "720px",
-          maskImage: "radial-gradient(closest-side, black 72%, transparent 99%)",
+          maskImage: "radial-gradient(closest-side, black 0%, black 80%, transparent 100%)",
+          zIndex: 5,
         }, [
           { type: "img", props: { src: foto, width: 540, height: 720, style: { width: "540px", height: "720px", objectFit: "cover", objectPosition: "top" } } }
         ])
@@ -388,7 +389,7 @@ function cardEscudo(d, baseUrl, variante) {
     background: "transparent", fontFamily: FF,
   }, [
     // Fondo SVG escudo
-    el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1350px" }, [
+    el("div", { display: "flex", position: "absolute", top: 0, left: 0, width: "1080px", height: "1350px", zIndex: 1 }, [
       img(fondoEscudo(variante), 1080, 1350, { objectFit: "fill" }),
     ]),
 
@@ -410,7 +411,8 @@ function cardEscudo(d, baseUrl, variante) {
     foto
       ? el("div", {
           display: "flex", position: "absolute", top: "140px", right: "30px", width: "640px", height: "780px",
-          maskImage: "radial-gradient(closest-side, black 72%, transparent 99%)",
+          maskImage: "radial-gradient(closest-side, black 0%, black 80%, transparent 100%)",
+          zIndex: 5,
         }, [
           { type: "img", props: { src: foto, width: 640, height: 780, style: { width: "640px", height: "780px", objectFit: "cover", objectPosition: "top" } } }
         ])
