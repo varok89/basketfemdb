@@ -1074,6 +1074,8 @@ function PerfilView({user,favoritos,onClose,onLogout}){
 /* ── AnalyticsPanel ──────────────────────────────────────── */
 function AnalyticsPanel({onClose}){
   const [dias,setDias]=useState(30);
+  const [custom,setCustom]=useState(null); // {desde:"YYYY-MM-DD",hasta:"YYYY-MM-DD"} | null
+  const [customOpen,setCustomOpen]=useState(false);
   const [data,setData]=useState(null);
   const [loading,setLoading]=useState(true);
   const [err,setErr]=useState("");
@@ -1089,8 +1091,10 @@ function AnalyticsPanel({onClose}){
     let cancel=false;
     (async()=>{
       setLoading(true);setErr("");
-      const desde=new Date(Date.now()-dias*24*3600*1000).toISOString();
-      const desdePrev=new Date(Date.now()-2*dias*24*3600*1000).toISOString();
+      const diasRango=custom?Math.max(1,Math.round((new Date(custom.hasta+"T23:59:59Z")-new Date(custom.desde+"T00:00:00Z"))/(24*3600*1000))+1):dias;
+      const hastaMs=custom?new Date(custom.hasta+"T23:59:59Z").getTime():Date.now();
+      const desde=new Date(hastaMs-diasRango*24*3600*1000).toISOString();
+      const desdePrev=new Date(hastaMs-2*diasRango*24*3600*1000).toISOString();
       const hastaPrev=desde;
       // Paginado: Supabase PostgREST tope 1000 filas por request, así que iteramos hasta traerlo todo (o 50k)
       const rows=[];let errFinal=null;
@@ -1138,12 +1142,12 @@ function AnalyticsPanel({onClose}){
         if(r.id_usuario)auth++;else anon++;
       }
       const dayKeys=[];
-      for(let i=dias-1;i>=0;i--){const d=new Date(Date.now()-i*24*3600*1000).toISOString().slice(0,10);dayKeys.push(d);}
+      for(let i=diasRango-1;i>=0;i--){const d=new Date(hastaMs-i*24*3600*1000).toISOString().slice(0,10);dayKeys.push(d);}
       const serieVisitas=dayKeys.map(d=>byDay[d]||0);
       const serieSesiones=dayKeys.map(d=>sesDay[d]?sesDay[d].size:0);
       // Fusion con snapshots Vercel (porcentajes → counts usando su total visitantes).
       // Solo aplica si el rango pedido es >=30 dias (suficiente para contener el snapshot).
-      const snapsData=(dias>=30?(snapshots||[]):[]);
+      const snapsData=(!custom&&diasRango>=30?(snapshots||[]):[]);
       let extraTotal=0,extraSes=0;
       const pctToCount=(pct,base)=>Math.round((pct/100)*base);
       for(const s of snapsData){
@@ -1180,7 +1184,7 @@ function AnalyticsPanel({onClose}){
           const prevClean=prev.filter(r=>!r.evento&&(!r.user_agent||!BOT.test(r.user_agent)));
           const byDayPrev={},sesDayPrev={};
           for(const r of prevClean){
-            const d=new Date(new Date(r.created_at).getTime()+dias*24*3600*1000).toISOString().slice(0,10);
+            const d=new Date(new Date(r.created_at).getTime()+diasRango*24*3600*1000).toISOString().slice(0,10);
             byDayPrev[d]=(byDayPrev[d]||0)+1;
             if(!sesDayPrev[d])sesDayPrev[d]=new Set();
             sesDayPrev[d].add(r.session_id);
@@ -1196,7 +1200,7 @@ function AnalyticsPanel({onClose}){
       setLoading(false);
     })();
     return ()=>{cancel=true;};
-  },[dias,snapshots,nonce]);
+  },[dias,custom,snapshots,nonce]);
   const [metrica,setMetrica]=useState("ambas"); // ambas | visitas | sesiones
   const chartH=160,chartW=760,padL=40,padR=10,padT=10,padB=22;
   const plotW=chartW-padL-padR,plotH=chartH-padT-padB;
@@ -1218,14 +1222,22 @@ function AnalyticsPanel({onClose}){
       <div style={{maxWidth:"1000px",margin:"0 auto"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"20px",flexWrap:"wrap",gap:"10px"}}>
           <h1 style={{fontSize:"22px",fontWeight:800,color:"var(--fx-text)",margin:0}}>📊 Analytics</h1>
-          <div style={{display:"flex",gap:"8px",alignItems:"center"}}>
+          <div style={{display:"flex",gap:"8px",alignItems:"center",flexWrap:"wrap"}}>
             {[7,30,90,365].map(d=>
-              <button key={d} onClick={()=>setDias(d)} style={{padding:"7px 12px",borderRadius:"10px",border:dias===d?"1.5px solid #9333ea":"1.5px solid var(--fx-border)",background:dias===d?"#9333ea":"#fff",color:dias===d?"#fff":"#475569",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>{d>=365?"1 año":`${d} días`}</button>
+              <button key={d} onClick={()=>{setCustom(null);setCustomOpen(false);setDias(d);}} style={{padding:"7px 12px",borderRadius:"10px",border:(!custom&&dias===d)?"1.5px solid #9333ea":"1.5px solid var(--fx-border)",background:(!custom&&dias===d)?"#9333ea":"#fff",color:(!custom&&dias===d)?"#fff":"#475569",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>{d>=365?"1 año":`${d} días`}</button>
             )}
+            <button onClick={()=>setCustomOpen(o=>!o)} style={{padding:"7px 12px",borderRadius:"10px",border:custom?"1.5px solid #9333ea":"1.5px solid var(--fx-border)",background:custom?"#9333ea":"#fff",color:custom?"#fff":"#475569",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>📅 {custom?`${custom.desde} → ${custom.hasta}`:"Personalizado"}</button>
+            <button onClick={()=>exportAnalyticsCSV(data,custom?`${custom.desde}_${custom.hasta}`:`${dias}d`)} disabled={!data} style={{padding:"7px 10px",borderRadius:"10px",border:"1.5px solid var(--fx-border)",background:"var(--fx-card)",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:data?"pointer":"not-allowed",opacity:data?1:0.5}} title="Exportar CSV">⬇ CSV</button>
             <button onClick={()=>setNonce(n=>n+1)} disabled={loading} style={{padding:"7px 10px",borderRadius:"10px",border:"1.5px solid var(--fx-border)",background:"var(--fx-card)",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:loading?"wait":"pointer",opacity:loading?0.6:1}} title="Recargar">↻</button>
             <button onClick={onClose} style={{padding:"7px 14px",borderRadius:"10px",border:"1.5px solid var(--fx-border)",background:"var(--fx-card)",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Cerrar</button>
           </div>
         </div>
+        {customOpen&&<div style={{background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"12px",marginBottom:"14px",display:"flex",gap:"10px",alignItems:"center",flexWrap:"wrap"}}>
+          <label style={{fontSize:"12px",color:"var(--fx-label)",fontWeight:700}}>Desde <input type="date" id="an-desde" defaultValue={custom?.desde||new Date(Date.now()-30*24*3600*1000).toISOString().slice(0,10)} style={{marginLeft:"6px",padding:"4px 6px",border:"1px solid var(--fx-border)",borderRadius:"6px"}}/></label>
+          <label style={{fontSize:"12px",color:"var(--fx-label)",fontWeight:700}}>Hasta <input type="date" id="an-hasta" defaultValue={custom?.hasta||new Date().toISOString().slice(0,10)} style={{marginLeft:"6px",padding:"4px 6px",border:"1px solid var(--fx-border)",borderRadius:"6px"}}/></label>
+          <button onClick={()=>{const d=document.getElementById("an-desde").value,h=document.getElementById("an-hasta").value;if(d&&h&&d<=h){setCustom({desde:d,hasta:h});setCustomOpen(false);}}} style={{padding:"6px 12px",borderRadius:"8px",border:"none",background:"#9333ea",color:"#fff",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Aplicar</button>
+          {custom&&<button onClick={()=>{setCustom(null);setCustomOpen(false);}} style={{padding:"6px 12px",borderRadius:"8px",border:"1.5px solid var(--fx-border)",background:"transparent",color:"var(--fx-label)",fontWeight:700,fontSize:"12px",cursor:"pointer"}}>Limpiar</button>}
+        </div>}
         {snapshots.length>0&&<div style={{background:"#eef2ff",border:"1.5px solid #c7d2fe",borderRadius:"12px",padding:"12px 14px",marginBottom:"14px"}}>
           <div style={{fontSize:"12px",fontWeight:800,color:"#4338ca",marginBottom:"6px"}}>📦 Histórico Vercel {dias>=30?"(sumado en los totales)":"(no incluido — rango < 30 días)"}</div>
           {snapshots.map(s=><div key={s.id} style={{fontSize:"12px",color:"#3730a3",lineHeight:"1.5"}}>
@@ -1257,7 +1269,7 @@ function AnalyticsPanel({onClose}){
           </div>
           <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",marginBottom:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px",flexWrap:"wrap",gap:"6px"}}>
-              <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)"}}>Actividad · últimos {dias} días</div>
+              <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)"}}>Actividad · {custom?`${custom.desde} → ${custom.hasta}`:`últimos ${dias} días`}</div>
               <div style={{display:"flex",gap:"4px"}}>
                 {[["ambas","Ambas"],["visitas","Pageviews"],["sesiones","Sesiones"]].map(([k,lbl])=>
                   <button key={k} onClick={()=>setMetrica(k)} style={{padding:"4px 8px",borderRadius:"6px",border:metrica===k?"1.5px solid #9333ea":"1.5px solid var(--fx-border)",background:metrica===k?"#9333ea":"transparent",color:metrica===k?"#fff":"var(--fx-muted)",fontWeight:700,fontSize:"10px",cursor:"pointer"}}>{lbl}</button>
@@ -1331,6 +1343,16 @@ function AnalyticsPanel({onClose}){
       </div>
     </div>
   );
+}
+function exportAnalyticsCSV(data,rango){
+  if(!data)return;
+  const esc=v=>{const s=String(v??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
+  const lines=["fecha,pageviews,sesiones,pageviews_periodo_anterior,sesiones_periodo_anterior"];
+  for(let i=0;i<data.dayKeys.length;i++){
+    lines.push([data.dayKeys[i],data.serieVisitas[i],data.serieSesiones[i],data.serieVisitasPrev?.[i]??"",data.serieSesionesPrev?.[i]??""].map(esc).join(","));
+  }
+  const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`analytics_${rango}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 function AnalyticsSection({titulo,children}){
   return <section style={{marginTop:"18px"}}>
