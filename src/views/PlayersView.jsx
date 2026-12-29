@@ -210,10 +210,10 @@ function MultiDropdown({options,selected,setSelected,allLabel,nLabel,minWidth="1
           {opts.map(o=>{
             const checked=selected.has(o.value);
             return(
-              <label key={o.value} style={{display:"flex",alignItems:"center",gap:"4px",padding:"7px 14px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
+              <label key={o.value} style={{display:"flex",alignItems:"center",gap:0,padding:"7px 10px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
                 onMouseEnter={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
-                <input type="checkbox" checked={checked} onChange={()=>setSelected(prev=>{const s=new Set(prev);checked?s.delete(o.value):s.add(o.value);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
+                <input type="checkbox" checked={checked} onChange={()=>setSelected(prev=>{const s=new Set(prev);checked?s.delete(o.value):s.add(o.value);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0,margin:0,marginRight:"6px"}}/>
                 <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,whiteSpace:"normal",wordBreak:"break-word",lineHeight:1.3}}>{o.label}</span>
                 {o.icon}
               </label>
@@ -259,10 +259,10 @@ function NacDropdown({allNacs,filterNacs,setFilterNacs}){
           {filtered.map(n=>{
             const checked=filterNacs.has(n);
             return(
-              <label key={n} style={{display:"flex",alignItems:"center",gap:"4px",padding:"7px 14px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
+              <label key={n} style={{display:"flex",alignItems:"center",gap:0,padding:"7px 10px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
                 onMouseEnter={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={e=>e.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
-                <input type="checkbox" checked={checked} onChange={()=>setFilterNacs(prev=>{const s=new Set(prev);checked?s.delete(n):s.add(n);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
+                <input type="checkbox" checked={checked} onChange={()=>setFilterNacs(prev=>{const s=new Set(prev);checked?s.delete(n):s.add(n);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0,margin:0,marginRight:"6px"}}/>
                 <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,whiteSpace:"normal",wordBreak:"break-word",lineHeight:1.3}}>{n}</span>
                 <FlagImg country={n}/>
               </label>
@@ -308,10 +308,10 @@ function EquipoDropdown({allEquiposOpts,filterEquipos,setFilterEquipos}){
           {filtered.slice(0,200).map(e=>{
             const checked=filterEquipos.has(e.id_equipo);
             return(
-              <label key={e.id_equipo} style={{display:"flex",alignItems:"center",gap:"4px",padding:"6px 14px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
+              <label key={e.id_equipo} style={{display:"flex",alignItems:"center",gap:0,padding:"6px 10px",cursor:"pointer",background:checked?"var(--fx-amber-bg)":"transparent"}}
                 onMouseEnter={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"var(--fx-hover)"}
                 onMouseLeave={ev=>ev.currentTarget.style.background=checked?"var(--fx-amber-bg)":"transparent"}>
-                <input type="checkbox" checked={checked} onChange={()=>setFilterEquipos(prev=>{const s=new Set(prev);checked?s.delete(e.id_equipo):s.add(e.id_equipo);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0}}/>
+                <input type="checkbox" checked={checked} onChange={()=>setFilterEquipos(prev=>{const s=new Set(prev);checked?s.delete(e.id_equipo):s.add(e.id_equipo);return s;})} style={{accentColor:"#9333ea",width:"14px",height:"14px",flexShrink:0,margin:0,marginRight:"6px"}}/>
                 <span style={{fontSize:"13px",color:"var(--fx-text)",fontWeight:checked?600:400,flex:1,minWidth:0,whiteSpace:"normal",wordBreak:"break-word",lineHeight:1.3}}>{e.nombre}</span>
                 {e.escudo?<img loading="lazy" decoding="async" src={e.escudo} alt="" style={{width:"18px",height:"18px",objectFit:"contain",flexShrink:0,background:"var(--fx-hover)",borderRadius:"3px"}}/>:<div style={{width:"18px",height:"18px",background:"var(--fx-hover)",borderRadius:"3px",flexShrink:0}}/>}
               </label>
