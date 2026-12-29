@@ -1175,28 +1175,44 @@ function AnalyticsPanel({onClose}){
       const totalEventos=topEventos.reduce((a,[,n])=>a+n,0);
       const pageviewsClean=clean.filter(r=>!r.evento);
       const totalSes=new Set(pageviewsClean.map(r=>r.session_id)).size;
-      // Rango anterior (línea punteada en gráfica + delta real). Solo lo necesario, 1 página (5k filas).
+      // Rango anterior paginado completo (línea punteada + delta + top movers).
       let serieVisitasPrev=new Array(dayKeys.length).fill(0),serieSesionesPrev=new Array(dayKeys.length).fill(0);
-      let totalPrev=0,sesPrev=0;
+      let totalPrev=0,sesPrev=0;const byPathPrev={};
       try{
-        const {data:prev}=await supabase.from("visitas").select("created_at,session_id,user_agent,evento").gte("created_at",desdePrev).lt("created_at",hastaPrev).range(0,4999);
-        if(!cancel&&prev){
-          const prevClean=prev.filter(r=>!r.evento&&(!r.user_agent||!BOT.test(r.user_agent)));
-          const byDayPrev={},sesDayPrev={};
-          for(const r of prevClean){
-            const d=new Date(new Date(r.created_at).getTime()+diasRango*24*3600*1000).toISOString().slice(0,10);
-            byDayPrev[d]=(byDayPrev[d]||0)+1;
-            if(!sesDayPrev[d])sesDayPrev[d]=new Set();
-            sesDayPrev[d].add(r.session_id);
-          }
-          serieVisitasPrev=dayKeys.map(d=>byDayPrev[d]||0);
-          serieSesionesPrev=dayKeys.map(d=>sesDayPrev[d]?sesDayPrev[d].size:0);
-          totalPrev=prevClean.length;
-          sesPrev=new Set(prevClean.map(r=>r.session_id)).size;
+        const prevRows=[];
+        for(let page=0;page<50;page++){
+          const from=page*1000,to=from+999;
+          const {data:batch}=await supabase.from("visitas").select("created_at,session_id,user_agent,evento,path").gte("created_at",desdePrev).lt("created_at",hastaPrev).order("created_at",{ascending:false}).range(from,to);
+          if(cancel)return;
+          if(!batch?.length)break;
+          prevRows.push(...batch);
+          if(batch.length<1000)break;
         }
+        const prevClean=prevRows.filter(r=>!r.evento&&(!r.user_agent||!BOT.test(r.user_agent)));
+        const byDayPrev={},sesDayPrev={};
+        for(const r of prevClean){
+          const d=new Date(new Date(r.created_at).getTime()+diasRango*24*3600*1000).toISOString().slice(0,10);
+          byDayPrev[d]=(byDayPrev[d]||0)+1;
+          if(!sesDayPrev[d])sesDayPrev[d]=new Set();
+          sesDayPrev[d].add(r.session_id);
+          byPathPrev[r.path]=(byPathPrev[r.path]||0)+1;
+        }
+        serieVisitasPrev=dayKeys.map(d=>byDayPrev[d]||0);
+        serieSesionesPrev=dayKeys.map(d=>sesDayPrev[d]?sesDayPrev[d].size:0);
+        totalPrev=prevClean.length;
+        sesPrev=new Set(prevClean.map(r=>r.session_id)).size;
       }catch{}
+      const pathsSet=new Set([...Object.keys(byPath),...Object.keys(byPathPrev)]);
+      const movers=[];
+      for(const p of pathsSet){
+        const curr=byPath[p]||0,prev=byPathPrev[p]||0;
+        if(curr+prev<5)continue;
+        movers.push([p,curr-prev,prev>0?Math.round(((curr-prev)/prev)*100):null,curr,prev]);
+      }
+      movers.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+      const topMovers=movers.slice(0,8);
       const pct=(curr,prev)=>prev>0?Math.round(((curr-prev)/prev)*100):null;
-      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
+      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,topMovers,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
       setLoading(false);
     })();
     return ()=>{cancel=true;};
@@ -1327,6 +1343,7 @@ function AnalyticsPanel({onClose}){
           <AnalyticsSection titulo="📄 Audiencia">
             <TablaTop titulo="Top páginas" filas={data.topPaths}/>
             <TablaTop titulo="Top referrers" filas={data.topRefs}/>
+            {data.topMovers&&data.topMovers.length>0&&<TopMovers filas={data.topMovers}/>}
           </AnalyticsSection>
           <AnalyticsSection titulo="🌍 Geografía">
             <TablaTop titulo="Top países" filas={data.topPais}/>
@@ -1353,6 +1370,20 @@ function exportAnalyticsCSV(data,rango){
   }
   const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`analytics_${rango}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+function TopMovers({filas}){
+  return <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
+    <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)",marginBottom:"10px"}}>📈 Movimientos vs periodo anterior</div>
+    {filas.map(([p,diff,pct,curr,prev])=>{
+      const col=diff>0?"#059669":diff<0?"#dc2626":"var(--fx-muted)";
+      const arrow=diff>0?"▲":diff<0?"▼":"·";
+      return <div key={p} style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",fontSize:"12px",marginBottom:"6px",gap:"8px"}}>
+        <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:"var(--fx-label)",minWidth:0,flex:1}}>{p||"(sin path)"}</span>
+        <span style={{fontVariantNumeric:"tabular-nums",color:"var(--fx-muted)",fontSize:"11px"}}>{prev}→{curr}</span>
+        <b style={{color:col,fontVariantNumeric:"tabular-nums",minWidth:"60px",textAlign:"right"}}>{arrow}{diff>0?"+":""}{diff}{pct!=null?` (${pct>0?"+":""}${pct}%)`:""}</b>
+      </div>;
+    })}
+  </div>;
 }
 function AnalyticsSection({titulo,children}){
   return <section style={{marginTop:"18px"}}>
