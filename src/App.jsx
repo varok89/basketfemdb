@@ -1090,6 +1090,8 @@ function AnalyticsPanel({onClose}){
     (async()=>{
       setLoading(true);setErr("");
       const desde=new Date(Date.now()-dias*24*3600*1000).toISOString();
+      const desdePrev=new Date(Date.now()-2*dias*24*3600*1000).toISOString();
+      const hastaPrev=desde;
       // Paginado: Supabase PostgREST tope 1000 filas por request, así que iteramos hasta traerlo todo (o 50k)
       const rows=[];let errFinal=null;
       for(let page=0;page<50;page++){
@@ -1169,19 +1171,37 @@ function AnalyticsPanel({onClose}){
       const totalEventos=topEventos.reduce((a,[,n])=>a+n,0);
       const pageviewsClean=clean.filter(r=>!r.evento);
       const totalSes=new Set(pageviewsClean.map(r=>r.session_id)).size;
-      const mid=Math.floor(dayKeys.length/2);
-      const sum=a=>a.reduce((x,y)=>x+y,0);
-      const vPrev=sum(serieVisitas.slice(0,mid)),vCurr=sum(serieVisitas.slice(mid));
-      const sPrev=sum(serieSesiones.slice(0,mid)),sCurr=sum(serieSesiones.slice(mid));
+      // Rango anterior (línea punteada en gráfica + delta real). Solo lo necesario, 1 página (5k filas).
+      let serieVisitasPrev=new Array(dayKeys.length).fill(0),serieSesionesPrev=new Array(dayKeys.length).fill(0);
+      let totalPrev=0,sesPrev=0;
+      try{
+        const {data:prev}=await supabase.from("visitas").select("created_at,session_id,user_agent,evento").gte("created_at",desdePrev).lt("created_at",hastaPrev).range(0,4999);
+        if(!cancel&&prev){
+          const prevClean=prev.filter(r=>!r.evento&&(!r.user_agent||!BOT.test(r.user_agent)));
+          const byDayPrev={},sesDayPrev={};
+          for(const r of prevClean){
+            const d=new Date(new Date(r.created_at).getTime()+dias*24*3600*1000).toISOString().slice(0,10);
+            byDayPrev[d]=(byDayPrev[d]||0)+1;
+            if(!sesDayPrev[d])sesDayPrev[d]=new Set();
+            sesDayPrev[d].add(r.session_id);
+          }
+          serieVisitasPrev=dayKeys.map(d=>byDayPrev[d]||0);
+          serieSesionesPrev=dayKeys.map(d=>sesDayPrev[d]?sesDayPrev[d].size:0);
+          totalPrev=prevClean.length;
+          sesPrev=new Set(prevClean.map(r=>r.session_id)).size;
+        }
+      }catch{}
       const pct=(curr,prev)=>prev>0?Math.round(((curr-prev)/prev)*100):null;
-      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,deltaVis:pct(vCurr,vPrev),deltaSes:pct(sCurr,sPrev),updatedAt:new Date()});
+      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
       setLoading(false);
     })();
     return ()=>{cancel=true;};
   },[dias,snapshots,nonce]);
+  const [metrica,setMetrica]=useState("ambas"); // ambas | visitas | sesiones
   const chartH=160,chartW=760,padL=40,padR=10,padT=10,padB=22;
   const plotW=chartW-padL-padR,plotH=chartH-padT-padB;
-  const maxRaw=data?Math.max(1,...data.serieVisitas,...data.serieSesiones):1;
+  const showV=metrica!=="sesiones",showS=metrica!=="visitas";
+  const maxRaw=data?Math.max(1,...(showV?[...data.serieVisitas,...(data.serieVisitasPrev||[])]:[]),...(showS?[...data.serieSesiones,...(data.serieSesionesPrev||[])]:[])):1;
   // Redondea el max hacia arriba a un múltiplo "bonito" (10,20,50,100,200,...)
   const niceMax=v=>{const exp=Math.pow(10,Math.floor(Math.log10(v)));const n=v/exp;return (n<=1?1:n<=2?2:n<=5?5:10)*exp;};
   const maxV=data?niceMax(maxRaw):1;
@@ -1189,6 +1209,8 @@ function AnalyticsPanel({onClose}){
   const py=v=>padT+plotH-(v/maxV)*plotH;
   const pointsV=data?data.serieVisitas.map((v,i)=>`${px(i,data.dayKeys.length)},${py(v)}`).join(" "):"";
   const pointsS=data?data.serieSesiones.map((v,i)=>`${px(i,data.dayKeys.length)},${py(v)}`).join(" "):"";
+  const pointsVPrev=data&&data.serieVisitasPrev?data.serieVisitasPrev.map((v,i)=>`${px(i,data.dayKeys.length)},${py(v)}`).join(" "):"";
+  const pointsSPrev=data&&data.serieSesionesPrev?data.serieSesionesPrev.map((v,i)=>`${px(i,data.dayKeys.length)},${py(v)}`).join(" "):"";
   const yTicks=data?[0,maxV/4,maxV/2,maxV*3/4,maxV].map(v=>Math.round(v)):[];
   const [hover,setHover]=useState(null);
   return(
@@ -1236,10 +1258,16 @@ function AnalyticsPanel({onClose}){
           <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",marginBottom:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px",flexWrap:"wrap",gap:"6px"}}>
               <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)"}}>Actividad · últimos {dias} días</div>
-              <div style={{display:"flex",gap:"12px",fontSize:"11px",color:"var(--fx-muted)"}}>
-                <span style={{display:"inline-flex",alignItems:"center",gap:"4px"}}><span style={{width:10,height:2,background:"#9333ea",display:"inline-block"}}/>Pageviews</span>
-                <span style={{display:"inline-flex",alignItems:"center",gap:"4px"}}><span style={{width:10,height:2,background:"#059669",display:"inline-block"}}/>Sesiones</span>
+              <div style={{display:"flex",gap:"4px"}}>
+                {[["ambas","Ambas"],["visitas","Pageviews"],["sesiones","Sesiones"]].map(([k,lbl])=>
+                  <button key={k} onClick={()=>setMetrica(k)} style={{padding:"4px 8px",borderRadius:"6px",border:metrica===k?"1.5px solid #9333ea":"1.5px solid var(--fx-border)",background:metrica===k?"#9333ea":"transparent",color:metrica===k?"#fff":"var(--fx-muted)",fontWeight:700,fontSize:"10px",cursor:"pointer"}}>{lbl}</button>
+                )}
               </div>
+            </div>
+            <div style={{display:"flex",gap:"12px",fontSize:"10px",color:"var(--fx-muted)",marginBottom:"6px"}}>
+              {showV&&<span style={{display:"inline-flex",alignItems:"center",gap:"4px"}}><span style={{width:10,height:2,background:"#9333ea",display:"inline-block"}}/>Pageviews</span>}
+              {showS&&<span style={{display:"inline-flex",alignItems:"center",gap:"4px"}}><span style={{width:10,height:2,background:"#059669",display:"inline-block"}}/>Sesiones</span>}
+              <span style={{display:"inline-flex",alignItems:"center",gap:"4px",opacity:0.7}}><span style={{width:10,height:0,borderTop:"2px dashed #94a3b8",display:"inline-block"}}/>Periodo anterior</span>
             </div>
             <svg viewBox={`0 0 ${chartW} ${chartH}`} style={{width:"100%",height:"auto",display:"block"}}
               onMouseMove={e=>{
@@ -1258,9 +1286,12 @@ function AnalyticsPanel({onClose}){
               </g>;})}
               {/* Línea del eje X */}
               <line x1={padL} y1={py(0)} x2={chartW-padR} y2={py(0)} stroke="#cbd5e1" strokeWidth="1"/>
-              {/* Series */}
-              <polyline fill="none" stroke="#9333ea" strokeWidth="2" points={pointsV}/>
-              <polyline fill="none" stroke="#059669" strokeWidth="2" points={pointsS} strokeDasharray="4 3"/>
+              {/* Series periodo anterior (línea punteada, fondo) */}
+              {showV&&pointsVPrev&&<polyline fill="none" stroke="#c4b5fd" strokeWidth="1.5" points={pointsVPrev} strokeDasharray="3 3" opacity="0.7"/>}
+              {showS&&pointsSPrev&&<polyline fill="none" stroke="#6ee7b7" strokeWidth="1.5" points={pointsSPrev} strokeDasharray="3 3" opacity="0.7"/>}
+              {/* Series actuales */}
+              {showV&&<polyline fill="none" stroke="#9333ea" strokeWidth="2" points={pointsV}/>}
+              {showS&&<polyline fill="none" stroke="#059669" strokeWidth="2" points={pointsS}/>}
               {/* Fechas eje X (max 8 labels distribuidas) */}
               {data.dayKeys.map((d,i)=>{
                 const step=Math.max(1,Math.ceil(data.dayKeys.length/8));
@@ -1270,13 +1301,13 @@ function AnalyticsPanel({onClose}){
               {/* Hover: línea + tooltip */}
               {hover&&<>
                 <line x1={hover.x} y1={padT} x2={hover.x} y2={py(0)} stroke="#94a3b8" strokeWidth="1" strokeDasharray="2 2"/>
-                <circle cx={hover.x} cy={py(data.serieVisitas[hover.i])} r="3.5" fill="#9333ea"/>
-                <circle cx={hover.x} cy={py(data.serieSesiones[hover.i])} r="3.5" fill="#059669"/>
+                {showV&&<circle cx={hover.x} cy={py(data.serieVisitas[hover.i])} r="3.5" fill="#9333ea"/>}
+                {showS&&<circle cx={hover.x} cy={py(data.serieSesiones[hover.i])} r="3.5" fill="#059669"/>}
                 <g transform={`translate(${Math.min(hover.x+8,chartW-140)},${padT+4})`}>
                   <rect width="132" height="42" rx="4" fill="#1e293b" opacity="0.95"/>
                   <text x="8" y="14" fontSize="10" fill="#f1f5f9" fontWeight="700">{data.dayKeys[hover.i]}</text>
-                  <text x="8" y="28" fontSize="10" fill="#c4b5fd">● {data.serieVisitas[hover.i].toLocaleString(locale())} pageviews</text>
-                  <text x="8" y="40" fontSize="10" fill="#6ee7b7">● {data.serieSesiones[hover.i].toLocaleString(locale())} sesiones</text>
+                  {showV&&<text x="8" y="28" fontSize="10" fill="#c4b5fd">● {data.serieVisitas[hover.i].toLocaleString(locale())} pageviews</text>}
+                  {showS&&<text x="8" y="40" fontSize="10" fill="#6ee7b7">● {data.serieSesiones[hover.i].toLocaleString(locale())} sesiones</text>}
                 </g>
               </>}
             </svg>
