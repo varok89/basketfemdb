@@ -399,11 +399,12 @@ function cardEscudo(d, baseUrl, variante) {
     d.liga ? el("div", { display: "flex", position: "absolute", top: "170px", left: "140px", width: "320px", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)) : null,
 
     // Contenedor foto: position:relative, tamaño fijo. Foto absoluta + overlay absoluto.
-    el("div", { display: "flex", position: "absolute", top: "150px", left: "280px", width: "620px", height: "720px" }, [
-      el("div", { display: "flex", position: "relative", width: "620px", height: "720px" }, [
-        foto ? { type: "img", props: { src: foto, width: 620, height: 720, style: { position: "absolute", top: 0, left: 0, width: "620px", height: "720px", objectFit: "cover", objectPosition: "top" } } } :
-          (escudoJug ? { type: "img", props: { src: escudoJug, width: 500, height: 500, style: { position: "absolute", top: "110px", left: "60px", width: "500px", height: "500px", objectFit: "contain" } } } :
-            el("div", { display: "flex", position: "absolute", top: "180px", left: "130px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
+    // Desplazado a la derecha para no tapar la liga (x=140-460) ni el VAL (x=140-360).
+    el("div", { display: "flex", position: "absolute", top: "170px", left: "470px", width: "490px", height: "680px" }, [
+      el("div", { display: "flex", position: "relative", width: "490px", height: "680px" }, [
+        foto ? { type: "img", props: { src: foto, width: 490, height: 680, style: { position: "absolute", top: 0, left: 0, width: "490px", height: "680px", objectFit: "cover", objectPosition: "top" } } } :
+          (escudoJug ? { type: "img", props: { src: escudoJug, width: 400, height: 400, style: { position: "absolute", top: "90px", left: "45px", width: "400px", height: "400px", objectFit: "contain" } } } :
+            el("div", { display: "flex", position: "absolute", top: "160px", left: "65px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
         // 4 overlays al color local (patrón Muse). c = color local del fondo en esa altura.
         ...(dorado
           ? [
