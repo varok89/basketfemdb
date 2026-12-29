@@ -194,17 +194,18 @@ function cardClasica(d, baseUrl) {
       el("div", { display: "flex", fontSize: "18px", fontWeight: 600, color: COL.blancoApagado, marginTop: "6px", letterSpacing: "1px" }, fmtFecha(d.par.fecha_hora)),
     ].filter(Boolean)),
 
-    // Foto como background-image en div con mask-image (satori soporta mask-image en divs, no en <img>).
-    foto ? el("div", {
-      display: "flex", position: "absolute", top: "100px", left: "20px", width: "520px", height: "760px",
-      backgroundImage: `url(${foto})`,
-      backgroundSize: "contain",
-      backgroundRepeat: "no-repeat",
-      backgroundPosition: "center bottom",
-      maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
-      WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
-    }, []) : (escudoJug ? el("div", { display: "flex", position: "absolute", top: "180px", left: "60px", width: "440px", height: "520px", justifyContent: "center", alignItems: "center" }, [img(escudoJug, 440, 520, { objectFit: "contain" })]) :
-      el("div", { display: "flex", position: "absolute", top: "280px", left: "120px", width: "320px", height: "320px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
+    // Contenedor foto (position:relative, tamaño fijo). Foto <img> absoluta dentro + overlay absoluto encima.
+    el("div", { display: "flex", position: "absolute", top: "130px", left: "40px", width: "480px", height: "700px" }, [
+      el("div", { display: "flex", position: "relative", width: "480px", height: "700px" }, [
+        foto ? { type: "img", props: { src: foto, style: { position: "absolute", top: 0, left: 0, width: "480px", height: "700px", objectFit: "cover", objectPosition: "top" } } } :
+          (escudoJug ? { type: "img", props: { src: escudoJug, style: { position: "absolute", top: "80px", left: "40px", width: "400px", height: "400px", objectFit: "contain" } } } :
+            el("div", { display: "flex", position: "absolute", top: "150px", left: "80px" }, [iniciales(d.jug.nombre, 320, COL.azul, COL.turquesa)])),
+        el("div", {
+          display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "230px",
+          backgroundImage: `linear-gradient(to bottom, rgba(15,46,79,0) 0%, rgba(15,46,79,1) 100%)`,
+        }, []),
+      ]),
+    ]),
 
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "200px", right: "40px", width: "480px", alignItems: "center" }, [
       el("div", { display: "flex", fontSize: "220px", fontWeight: 800, color: COL.blanco, lineHeight: 0.9, letterSpacing: "-6px" }, String(val)),
@@ -273,17 +274,20 @@ function cardEscudo(d, baseUrl, variante) {
     // Liga arriba izquierda
     d.liga ? el("div", { display: "flex", position: "absolute", top: "170px", left: "140px", width: "320px", fontSize: "20px", fontWeight: 600, color: colLabel, letterSpacing: "2px" }, d.liga.toUpperCase().slice(0, 26)) : null,
 
-    // Foto como background-image en div con mask-image.
-    foto ? el("div", {
-      display: "flex", position: "absolute", top: "140px", left: "260px", width: "660px", height: "720px",
-      backgroundImage: `url(${foto})`,
-      backgroundSize: "contain",
-      backgroundRepeat: "no-repeat",
-      backgroundPosition: "center bottom",
-      maskImage: "linear-gradient(to bottom, black 58%, transparent 100%)",
-      WebkitMaskImage: "linear-gradient(to bottom, black 58%, transparent 100%)",
-    }, []) : (escudoJug ? el("div", { display: "flex", position: "absolute", top: "220px", left: "340px", width: "500px", height: "500px", justifyContent: "center", alignItems: "center" }, [img(escudoJug, 500, 500, { objectFit: "contain" })]) :
-      el("div", { display: "flex", position: "absolute", top: "320px", left: "360px", width: "360px", height: "360px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
+    // Contenedor foto: position:relative, tamaño fijo. Foto absoluta + overlay absoluto.
+    el("div", { display: "flex", position: "absolute", top: "150px", left: "280px", width: "620px", height: "720px" }, [
+      el("div", { display: "flex", position: "relative", width: "620px", height: "720px" }, [
+        foto ? { type: "img", props: { src: foto, style: { position: "absolute", top: 0, left: 0, width: "620px", height: "720px", objectFit: "cover", objectPosition: "top" } } } :
+          (escudoJug ? { type: "img", props: { src: escudoJug, style: { position: "absolute", top: "110px", left: "60px", width: "500px", height: "500px", objectFit: "contain" } } } :
+            el("div", { display: "flex", position: "absolute", top: "180px", left: "130px" }, [iniciales(d.jug.nombre, 360, dorado ? "#78350f" : COL.morado, dorado ? "#fbbf24" : COL.turquesa)])),
+        el("div", {
+          display: "flex", position: "absolute", left: 0, right: 0, bottom: 0, height: "240px",
+          backgroundImage: dorado
+            ? `linear-gradient(to bottom, rgba(120,53,15,0) 0%, rgba(120,53,15,1) 100%)`
+            : `linear-gradient(to bottom, rgba(45,27,105,0) 0%, rgba(30,58,95,1) 100%)`,
+        }, []),
+      ]),
+    ]),
 
     // VAL grande izquierda
     el("div", { display: "flex", flexDirection: "column", position: "absolute", top: "220px", left: "140px", width: "220px", alignItems: "flex-start" }, [
