@@ -82,13 +82,18 @@ function Tarjeta({ data, estilo, refNode, logoSrc }) {
     position: "relative", overflow: "hidden", color: "#fff", flex: "none",
     isolation: "isolate", width: `${w}px`, height: `${h}px`,
     fontFamily: "Montserrat, Arial, sans-serif",
-    ...(clasica ? { borderRadius: "24px" } : escudoClip),
+    ...(clasica ? { borderRadius: "24px" } : {}),
     background: dorado
       ? "linear-gradient(160deg,#7a4d0e 0%,#b97e1e 25%,#f3d27a 52%,#c9932b 78%,#6e450c 100%)"
       : especial
         ? "linear-gradient(170deg,#3b0a6e 0%,#2a0a5e 40%,#0f2e4f 100%)"
         : "linear-gradient(150deg,#081c33 0%,#0f2e4f 55%,#0a2340 100%)",
   };
+  // Dorado/Especial: el refNode queda rectangular opaco con el degradado, y una capa interna
+  // aplica el clip-path del escudo sobre las decorativas/foto. Así el PNG no tiene esquinas
+  // transparentes (que Instagram pinta de negro en Historias) y la silueta del escudo sigue
+  // viéndose por contraste con las decorativas interiores.
+  const shapeWrap = clasica ? null : { position: "absolute", inset: 0, overflow: "hidden", ...escudoClip };
 
   const layerBase = { position: "absolute", inset: 0, zIndex: 1 };
   // Máscara compuesta: radial para bordes + linear to bottom para fundir la camiseta.
@@ -113,8 +118,10 @@ function Tarjeta({ data, estilo, refNode, logoSrc }) {
   const colFirma = clasica ? "#2dd4bf" : (dorado ? "#fff3cf" : "#2dd4bf");
   const colStatSpan = clasica ? "#2dd4bf" : (dorado ? "#fff3cf" : "#2dd4bf");
 
+  const Wrap = shapeWrap ? ({ children }) => <div style={shapeWrap}>{children}</div> : ({ children }) => <>{children}</>;
   return (
     <div ref={refNode} style={style}>
+      <Wrap>
       {dorado && <>
         <div style={{ ...layerBase, background: "radial-gradient(circle at 58% 34%, rgba(255,242,196,.85) 0%, rgba(255,242,196,0) 46%)" }} />
         <div style={{ position: "absolute", zIndex: 1, inset: "auto -240px auto -240px", top: "560px", height: "200px", transform: "rotate(-11deg)", background: "linear-gradient(to bottom, rgba(255,228,160,0), rgba(255,228,160,.55), rgba(255,228,160,0))" }} />
@@ -162,6 +169,7 @@ function Tarjeta({ data, estilo, refNode, logoSrc }) {
           <div style={{ ...txtBase, left: 0, right: 0, bottom: "42px", textAlign: "center", fontSize: "24px", fontWeight: 600, letterSpacing: "2px", color: colFirma }}>labasketneta.app</div>
         </>
       )}
+      </Wrap>
     </div>
   );
 }
