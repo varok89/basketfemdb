@@ -767,7 +767,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
             else{navigator.clipboard.writeText(url);setShareMsg(true);setTimeout(()=>setShareMsg(false),2000);}
           }} style={{background:"var(--fx-hover)",border:"none",borderRadius:"10px",padding:"7px 14px",fontWeight:700,fontSize:"13px",cursor:"pointer",color:"var(--fx-label)"}}>📤 Compartir</button>
           {shareMsg&&<span style={{fontSize:"12px",color:"#16a34a",fontWeight:600}}>¡Enlace copiado!</span>}
-          {isAdmin&&(()=>{
+          {(()=>{
             const tempActual=getCurrentSeason(players||[]);
             const enTempActual=(selected.seasons||[]).some(s=>s.temporada===tempActual);
             return(
@@ -928,7 +928,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
       </div>
       )}
       {ftab==="estadisticas"&&<StatsJugadora idJugadora={selected.id_jugadora} equipos={equipos} ligas={ligas} equiposNombres={equiposNombres} onOpenPartido={onGoToPartido}/>}
-      {cardModal&&isAdmin&&<PlayerCardModal jugadora={selected} equipos={equipos} equiposNombres={equiposNombres} onClose={()=>setCardModal(false)}/>}
+      {cardModal&&<PlayerCardModal jugadora={selected} equipos={equipos} equiposNombres={equiposNombres} onClose={()=>setCardModal(false)}/>}
       {isAdmin&&seasonModal&&(()=>{
         const coachRecord=(coaches||[]).find(c=>String(c.id_jugadora)===String(selected.id_jugadora));
         return coachRecord?(<Modal title={seasonModal==="add"?"Añadir temporada coach":"Editar temporada coach"} onClose={()=>setSeasonModal(null)}>
