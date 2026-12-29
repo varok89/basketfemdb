@@ -117,7 +117,7 @@ function Tarjeta({ data, estilo, refNode }) {
 
       {foto && <div style={fotoStyle} />}
 
-      <img src="/share-card/logo.png" alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto" }} crossOrigin="anonymous" />
+      <img src="/share-card/logo.png" alt="" style={{ position: "absolute", zIndex: 3, top: "24px", left: "50%", transform: "translateX(-50%)", height: "72px", width: "auto", background: "transparent" }} />
 
       {clasica ? (
         <>
@@ -126,8 +126,8 @@ function Tarjeta({ data, estilo, refNode }) {
           </div>
           <div style={{ ...txtBase, right: "64px", top: "300px", fontSize: "172px", fontWeight: 800, lineHeight: 0.95, letterSpacing: "-2px" }}>{val}</div>
           <div style={{ ...txtBase, right: "72px", top: "488px", color: "#f97316", fontSize: "36px", fontWeight: 600, letterSpacing: "6px" }}>VALORACIÓN</div>
-          <div style={{ ...txtBase, left: "580px", right: "48px", bottom: "300px", display: "flex", justifyContent: "space-between", textAlign: "center" }}>
-            {statCells(box, colStatSpan)}
+          <div style={{ ...txtBase, left: "560px", right: "40px", bottom: "300px", display: "flex", justifyContent: "space-between", textAlign: "center" }}>
+            {statCells(box, colStatSpan, true)}
           </div>
           <div style={{ ...txtBase, left: "48px", bottom: "120px", textAlign: "left", fontSize: "50px", fontWeight: 800, letterSpacing: "2px", lineHeight: 1.08, whiteSpace: "nowrap", overflow: "hidden" }}>{nombre}</div>
           <div style={{ ...txtBase, right: "48px", bottom: "40px", textAlign: "right", fontSize: "24px", fontWeight: 600, letterSpacing: "2px", color: colFirma }}>labasketneta.app</div>
@@ -149,7 +149,7 @@ function Tarjeta({ data, estilo, refNode }) {
   );
 }
 
-function statCells(box, labelColor) {
+function statCells(box, labelColor, compact = false) {
   const stats = [
     ["PTS", box.puntos || 0],
     ["MIN", parseMin(box.minutos)],
@@ -158,10 +158,14 @@ function statCells(box, labelColor) {
     ["ROB", box.robos || 0],
     ["TAP", box.tapones || 0],
   ];
+  const numSize = compact ? "42px" : "48px";
+  const labelSize = compact ? "16px" : "20px";
+  const labelLetter = compact ? "2px" : "4px";
+  const minW = compact ? "64px" : "110px";
   return stats.map(([lab, v]) => (
-    <div key={lab} style={{ minWidth: "110px", textAlign: "center" }}>
-      <b style={{ display: "block", fontSize: "48px", fontWeight: 800, lineHeight: 1 }}>{v}</b>
-      <span style={{ display: "block", marginTop: "8px", fontSize: "20px", fontWeight: 600, letterSpacing: "4px", color: labelColor }}>{lab}</span>
+    <div key={lab} style={{ minWidth: minW, textAlign: "center" }}>
+      <b style={{ display: "block", fontSize: numSize, fontWeight: 800, lineHeight: 1 }}>{v}</b>
+      <span style={{ display: "block", marginTop: "6px", fontSize: labelSize, fontWeight: 600, letterSpacing: labelLetter, color: labelColor }}>{lab}</span>
     </div>
   ));
 }
@@ -251,6 +255,7 @@ export function PlayerCardModal({ jugadora, equipos, equiposNombres, onClose }) 
       const h = estiloFinal === "dorada" ? 1080 : 1350;
       const dataUrl = await toPng(cardRef.current, {
         width: 1080, height: h, pixelRatio: 1, cacheBust: true,
+        backgroundColor: undefined, // la tarjeta ya pinta su propio gradient; evita fondo blanco bajo PNGs transparentes
         style: { transform: "scale(1)", transformOrigin: "top left" },
       });
       const blob = await (await fetch(dataUrl)).blob();
