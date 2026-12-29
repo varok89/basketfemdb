@@ -1202,6 +1202,12 @@ function AnalyticsPanel({onClose}){
         totalPrev=prevClean.length;
         sesPrev=new Set(prevClean.map(r=>r.session_id)).size;
       }catch{}
+      // Heatmap día de semana (0=Dom) × hora UTC
+      const heat=Array.from({length:7},()=>new Array(24).fill(0));
+      for(const r of pageviewsClean){
+        const d=new Date(r.created_at);
+        heat[d.getUTCDay()][d.getUTCHours()]++;
+      }
       const pathsSet=new Set([...Object.keys(byPath),...Object.keys(byPathPrev)]);
       const movers=[];
       for(const p of pathsSet){
@@ -1212,7 +1218,7 @@ function AnalyticsPanel({onClose}){
       movers.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
       const topMovers=movers.slice(0,8);
       const pct=(curr,prev)=>prev>0?Math.round(((curr-prev)/prev)*100):null;
-      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,topMovers,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
+      setData({total:pageviewsClean.length+extraTotal,brutas:rows?.length||0,ses:totalSes+extraSes,anon,auth,dayKeys,serieVisitas,serieSesiones,serieVisitasPrev,serieSesionesPrev,topPaths,topRefs,topPais,topCiudad,topDisp,topBrow,topEventos,totalEventos,extraTotal,extraSes,topMovers,heat,deltaVis:pct(pageviewsClean.length,totalPrev),deltaSes:pct(totalSes,sesPrev),updatedAt:new Date()});
       setLoading(false);
     })();
     return ()=>{cancel=true;};
@@ -1345,6 +1351,7 @@ function AnalyticsPanel({onClose}){
             <TablaTop titulo="Top referrers" filas={data.topRefs}/>
             {data.topMovers&&data.topMovers.length>0&&<TopMovers filas={data.topMovers}/>}
           </AnalyticsSection>
+          {data.heat&&<AnalyticsSection titulo="⏰ Cuándo entra la gente"><HeatMap heat={data.heat}/></AnalyticsSection>}
           <AnalyticsSection titulo="🌍 Geografía">
             <TablaTop titulo="Top países" filas={data.topPais}/>
             <TablaTop titulo="Top ciudades" filas={data.topCiudad}/>
@@ -1370,6 +1377,24 @@ function exportAnalyticsCSV(data,rango){
   }
   const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`analytics_${rango}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+function HeatMap({heat}){
+  const dayLabels=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  const max=Math.max(1,...heat.flat());
+  const cell=(v)=>{const i=v/max;return v===0?"var(--fx-hover)":`rgba(147,51,234,${0.15+i*0.85})`;};
+  return <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)",gridColumn:"1 / -1"}}>
+    <div style={{fontSize:"13px",fontWeight:700,color:"var(--fx-label)",marginBottom:"10px"}}>Día de semana × hora UTC (pageviews del rango)</div>
+    <div style={{overflowX:"auto"}}>
+      <div style={{display:"grid",gridTemplateColumns:"32px repeat(24,minmax(16px,1fr))",gap:"2px",minWidth:"500px"}}>
+        <div/>{Array.from({length:24}).map((_,h)=><div key={h} style={{fontSize:"9px",color:"var(--fx-muted)",textAlign:"center",fontVariantNumeric:"tabular-nums"}}>{h}</div>)}
+        {heat.map((row,d)=>[
+          <div key={`l${d}`} style={{fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,alignSelf:"center"}}>{dayLabels[d]}</div>,
+          ...row.map((v,h)=><div key={`${d}-${h}`} title={`${dayLabels[d]} ${h}:00 · ${v} pageviews`} style={{aspectRatio:"1",background:cell(v),borderRadius:"2px",minHeight:"16px"}}/>)
+        ])}
+      </div>
+    </div>
+    <div style={{fontSize:"10px",color:"var(--fx-muted)",marginTop:"8px"}}>Más oscuro = más tráfico. Horas en UTC.</div>
+  </div>;
 }
 function TopMovers({filas}){
   return <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"16px",boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
