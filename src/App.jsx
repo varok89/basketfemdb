@@ -128,18 +128,18 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
   },[results,total,t]);
   const inp={width:"100%",background:"rgba(255,255,255,0.08)",border:"1.5px solid rgba(255,255,255,0.12)",borderRadius:"10px",padding:"7px 12px",fontSize:"13px",color:"#fff",outline:"none",boxSizing:"border-box"};
 
-  const go=(fn,tipo)=>{trackEv("busqueda_global",{query_len:q.length,tipo,total});fn();setQ("");setOpen(false);if(fullscreen&&onClose)onClose();};
+  const go=(fn,tipo,id)=>{trackEv("busqueda_global",{query_len:q.length,tipo,total,target_id:id});fn();setQ("");setOpen(false);if(fullscreen&&onClose)onClose();};
 
   // Aplana los resultados en una lista lineal para navegar con teclado.
   const flatItems=useMemo(()=>{
     if(!results)return [];
     const cap=fullscreen?8:6;
     const list=[];
-    (results.partidos||[]).forEach(p=>list.push({tipo:"partido",action:()=>onGoToPartido&&onGoToPartido(p.id)}));
-    results.jugadoras.slice(0,cap).forEach(p=>list.push({tipo:"jugadora",action:()=>onGoToPlayer(p.id_jugadora)}));
-    results.equipos.slice(0,fullscreen?8:4).forEach(e=>list.push({tipo:"equipo",action:()=>onGoToTeam(e.id_equipo)}));
-    results.ligas.slice(0,fullscreen?8:3).forEach(l=>list.push({tipo:"liga",action:()=>onGoToLeague(l.id_liga)}));
-    results.coaches.slice(0,fullscreen?8:3).forEach(c=>list.push({tipo:"coach",action:()=>onGoToCoach(c.id_coach)}));
+    (results.partidos||[]).forEach(p=>list.push({tipo:"partido",id:p.id,action:()=>onGoToPartido&&onGoToPartido(p.id)}));
+    results.jugadoras.slice(0,cap).forEach(p=>list.push({tipo:"jugadora",id:p.id_jugadora,action:()=>onGoToPlayer(p.id_jugadora)}));
+    results.equipos.slice(0,fullscreen?8:4).forEach(e=>list.push({tipo:"equipo",id:e.id_equipo,action:()=>onGoToTeam(e.id_equipo)}));
+    results.ligas.slice(0,fullscreen?8:3).forEach(l=>list.push({tipo:"liga",id:l.id_liga,action:()=>onGoToLeague(l.id_liga)}));
+    results.coaches.slice(0,fullscreen?8:3).forEach(c=>list.push({tipo:"coach",id:c.id_coach,action:()=>onGoToCoach(c.id_coach)}));
     return list;
   },[results,fullscreen,onGoToPlayer,onGoToTeam,onGoToLeague,onGoToCoach,onGoToPartido]);
   useEffect(()=>{setSelectedIdx(0);},[q]);
@@ -149,7 +149,7 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
     if(!flatItems.length)return;
     if(e.key==="ArrowDown"){e.preventDefault();setSelectedIdx(i=>(i+1)%flatItems.length);}
     else if(e.key==="ArrowUp"){e.preventDefault();setSelectedIdx(i=>(i-1+flatItems.length)%flatItems.length);}
-    else if(e.key==="Enter"){e.preventDefault();const it=flatItems[selectedIdx];go(it.action,it.tipo);}
+    else if(e.key==="Enter"){e.preventDefault();const it=flatItems[selectedIdx];go(it.action,it.tipo,it.id);}
   };
   const hlBg="rgba(147,51,234,0.25)";
   // Devuelve el índice global de un item dado su grupo y posición (para pintar el highlight).
@@ -188,31 +188,31 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
             {(results.partidos||[]).length>0&&(<>
               <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>🎯 Partido</div>
               {results.partidos.map((p,i)=>{const sel=selectedIdx===idxOf("p",i);const fecha=p.fecha_hora?new Date(p.fecha_hora).toLocaleDateString():"";const res=p.resultado_local!=null&&p.resultado_visitante!=null?` · ${p.resultado_local}-${p.resultado_visitante}`:"";return(
-                <div key={p.id} onClick={()=>go(()=>onGoToPartido&&onGoToPartido(p.id),"partido")} onMouseEnter={()=>setSelectedIdx(idxOf("p",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{p._eA?.nombre} vs {p._eB?.nombre}<span style={{color:"var(--fx-muted)",fontSize:"12px",marginLeft:8}}>{fecha}{res}</span></div>
+                <div key={p.id} onClick={()=>go(()=>onGoToPartido&&onGoToPartido(p.id),"partido",p.id)} onMouseEnter={()=>setSelectedIdx(idxOf("p",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{p._eA?.nombre} vs {p._eB?.nombre}<span style={{color:"var(--fx-muted)",fontSize:"12px",marginLeft:8}}>{fecha}{res}</span></div>
               );})}
             </>)}
             {results.jugadoras.length>0&&(<>
               <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>👩‍🏀 Jugadoras ({results.jugadoras.length})</div>
               {results.jugadoras.slice(0,8).map((p,i)=>{const sel=selectedIdx===idxOf("j",i);return(
-                <div key={p.id_jugadora} onClick={()=>go(()=>onGoToPlayer(p.id_jugadora),"jugadora")} onMouseEnter={()=>setSelectedIdx(idxOf("j",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{p.nombre}</div>
+                <div key={p.id_jugadora} onClick={()=>go(()=>onGoToPlayer(p.id_jugadora),"jugadora",p.id_jugadora)} onMouseEnter={()=>setSelectedIdx(idxOf("j",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{p.nombre}</div>
               );})}
             </>)}
             {results.equipos.length>0&&(<>
               <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>🏟️ Equipos ({results.equipos.length})</div>
               {results.equipos.slice(0,8).map((e,i)=>{const sel=selectedIdx===idxOf("e",i);return(
-                <div key={e.id_equipo} onClick={()=>go(()=>onGoToTeam(e.id_equipo),"equipo")} onMouseEnter={()=>setSelectedIdx(idxOf("e",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{e.nombre}</div>
+                <div key={e.id_equipo} onClick={()=>go(()=>onGoToTeam(e.id_equipo),"equipo",e.id_equipo)} onMouseEnter={()=>setSelectedIdx(idxOf("e",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{e.nombre}</div>
               );})}
             </>)}
             {results.ligas.length>0&&(<>
               <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>🏆 Ligas ({results.ligas.length})</div>
               {results.ligas.slice(0,8).map((l,i)=>{const sel=selectedIdx===idxOf("l",i);return(
-                <div key={l.id_liga} onClick={()=>go(()=>onGoToLeague(l.id_liga),"liga")} onMouseEnter={()=>setSelectedIdx(idxOf("l",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{l.nombre}</div>
+                <div key={l.id_liga} onClick={()=>go(()=>onGoToLeague(l.id_liga),"liga",l.id_liga)} onMouseEnter={()=>setSelectedIdx(idxOf("l",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{l.nombre}</div>
               );})}
             </>)}
             {results.coaches.length>0&&(<>
               <div style={{padding:"10px 16px 6px",fontSize:"11px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>📋 Cuerpo técnico ({results.coaches.length})</div>
               {results.coaches.slice(0,8).map((c,i)=>{const sel=selectedIdx===idxOf("c",i);return(
-                <div key={c.id_coach} onClick={()=>go(()=>onGoToCoach(c.id_coach),"coach")} onMouseEnter={()=>setSelectedIdx(idxOf("c",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{c.nombre}</div>
+                <div key={c.id_coach} onClick={()=>go(()=>onGoToCoach(c.id_coach),"coach",c.id_coach)} onMouseEnter={()=>setSelectedIdx(idxOf("c",i))} style={{padding:"12px 16px",cursor:"pointer",color:"#fff",fontSize:"15px",borderBottom:"1px solid #1e293b",background:sel?hlBg:"transparent"}}>{c.nombre}</div>
               );})}
             </>)}
           </>):q.length>=2?(
@@ -240,7 +240,7 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
           {(results.partidos||[]).length>0&&(<>
             <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>🎯 Partido</div>
             {results.partidos.map(p=>{const fecha=p.fecha_hora?new Date(p.fecha_hora).toLocaleDateString():"";const res=p.resultado_local!=null&&p.resultado_visitante!=null?` · ${p.resultado_local}-${p.resultado_visitante}`:"";return(
-              <div key={p.id} onClick={()=>go(()=>onGoToPartido&&onGoToPartido(p.id),"partido")}
+              <div key={p.id} onClick={()=>go(()=>onGoToPartido&&onGoToPartido(p.id),"partido",p.id)}
                 style={{padding:"8px 14px",cursor:"pointer"}}
                 onMouseEnter={ev=>ev.currentTarget.style.background="rgba(255,255,255,0.06)"}
                 onMouseLeave={ev=>ev.currentTarget.style.background="transparent"}>
@@ -252,7 +252,7 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
           {results.jugadoras.length>0&&(<>
             <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px"}}>👩‍🏀 Jugadoras ({results.jugadoras.length})</div>
             {results.jugadoras.slice(0,6).map(p=>(
-              <div key={p.id_jugadora} onClick={()=>go(()=>onGoToPlayer(p.id_jugadora),"jugadora")}
+              <div key={p.id_jugadora} onClick={()=>go(()=>onGoToPlayer(p.id_jugadora),"jugadora",p.id_jugadora)}
                 style={{display:"flex",alignItems:"center",gap:"10px",padding:"8px 14px",cursor:"pointer",transition:"background 0.1s"}}
                 onMouseEnter={e=>e.currentTarget.style.background="rgba(255,255,255,0.06)"}
                 onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
@@ -265,7 +265,7 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
           {results.equipos.length>0&&(<>
             <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px",borderTop:"1px solid #1e293b"}}>🏟️ Equipos ({results.equipos.length})</div>
             {results.equipos.slice(0,4).map(e=>(
-              <div key={e.id_equipo} onClick={()=>go(()=>onGoToTeam(e.id_equipo),"equipo")}
+              <div key={e.id_equipo} onClick={()=>go(()=>onGoToTeam(e.id_equipo),"equipo",e.id_equipo)}
                 style={{display:"flex",alignItems:"center",gap:"10px",padding:"8px 14px",cursor:"pointer"}}
                 onMouseEnter={ev=>ev.currentTarget.style.background="rgba(255,255,255,0.06)"}
                 onMouseLeave={ev=>ev.currentTarget.style.background="transparent"}>
@@ -278,7 +278,7 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
           {results.ligas.length>0&&(<>
             <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px",borderTop:"1px solid #1e293b"}}>🏆 Ligas ({results.ligas.length})</div>
             {results.ligas.slice(0,4).map(l=>(
-              <div key={l.id_liga} onClick={()=>go(()=>onGoToLeague(l.id_liga),"liga")}
+              <div key={l.id_liga} onClick={()=>go(()=>onGoToLeague(l.id_liga),"liga",l.id_liga)}
                 style={{display:"flex",alignItems:"center",gap:"10px",padding:"8px 14px",cursor:"pointer"}}
                 onMouseEnter={e=>e.currentTarget.style.background="rgba(255,255,255,0.06)"}
                 onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
@@ -291,7 +291,7 @@ function GlobalSearch({players,equipos,ligas,coaches,partidos,onGoToPlayer,onGoT
           {results.coaches.length>0&&(<>
             <div style={{padding:"10px 14px 6px",fontSize:"10px",color:"var(--fx-muted)",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.5px",borderTop:"1px solid #1e293b"}}>📋 Cuerpo Técnico ({results.coaches.length})</div>
             {results.coaches.slice(0,4).map(c=>(
-              <div key={c.id_coach} onClick={()=>go(()=>onGoToCoach(c.id_coach),"coach")}
+              <div key={c.id_coach} onClick={()=>go(()=>onGoToCoach(c.id_coach),"coach",c.id_coach)}
                 style={{display:"flex",alignItems:"center",gap:"10px",padding:"8px 14px",cursor:"pointer"}}
                 onMouseEnter={e=>e.currentTarget.style.background="rgba(255,255,255,0.06)"}
                 onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
