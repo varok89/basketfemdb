@@ -2113,6 +2113,7 @@ export default function App(){
     {const pid=parts.length===2&&parts[0]==="jugadoras"?parts[1]:null;setOpenPlayerId(pid);if(pid) ensurePlayerLoaded(pid);}
     setOpenTeamId(parts.length===2&&parts[0]==="equipos"?parts[1]:null);
     setOpenCoachId(parts.length===2&&parts[0]==="coaches"?parts[1]:null);
+    setOpenLigaId(parts.length===2&&parts[0]==="ligas"?parts[1]:null);
     // Para /partidos se guarda [] (array nuevo en cada llamada): así un popstate que
     // vuelve a /partidos siempre cambia la referencia y dispara la resincronización.
     setPartidosSub(parts[0]==="partidos"?parts.slice(1):null);
