@@ -1538,6 +1538,8 @@ export default function App(){
     return()=>window.removeEventListener("keydown",h);
   },[]);
   const [showLanding,setShowLanding] = useState(()=>{
+    // Al recargar en /info, montar ya en Landing embebido (feedback Laura 2026-12-30).
+    try{if(typeof window!=="undefined"&&window.location.pathname.replace(/\/$/,"")==="/info")return true;}catch{}
     try{return !localStorage.getItem("bfdb_accepted");}catch{return true;}
   });
   const handleEnter=()=>{
