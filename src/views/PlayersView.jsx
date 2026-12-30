@@ -199,7 +199,7 @@ function MultiDropdown({options,selected,setSelected,allLabel,nLabel,minWidth="1
   return(
     <div ref={ref} style={{position:"relative",flexShrink:0}}>
       <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:size>0?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:size>0?700:400,minWidth,height:"40px",boxSizing:"border-box"}}>
-        {label}<span style={{marginLeft:"auto",fontSize:"10px"}}>▼</span>
+        {label}<span style={{fontSize:"10px"}}>▼</span>
       </div>
       {open&&(
         <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"220px",maxHeight:"340px",overflowY:"auto",padding:"8px 0"}}>
@@ -242,7 +242,7 @@ function NacDropdown({allNacs,filterNacs,setFilterNacs}){
   return(
     <div className="bfdb-nac-dropdown" ref={ref} style={{position:"relative",flexShrink:0}}>
       <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:filterNacs.size>0?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:filterNacs.size>0?700:400,minWidth:"200px"}}>
-        {label}<span style={{marginLeft:"auto",fontSize:"10px"}}>▼</span>
+        {label}<span style={{fontSize:"10px"}}>▼</span>
       </div>
       {open&&(
         <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"220px",maxHeight:"260px",overflowY:"auto",padding:"8px 0"}}>
@@ -291,7 +291,7 @@ function EquipoDropdown({allEquiposOpts,filterEquipos,setFilterEquipos}){
   return(
     <div className="bfdb-eq-dropdown" ref={ref} style={{position:"relative",flexShrink:0}}>
       <div onClick={()=>setOpen(o=>!o)} style={{border:"1.5px solid var(--fx-border)",borderRadius:"12px",padding:"10px 14px",fontSize:"13px",color:filterEquipos.size>0?"#9333ea":"#475569",background:"var(--fx-card)",cursor:"pointer",display:"flex",alignItems:"center",gap:"8px",whiteSpace:"nowrap",fontWeight:filterEquipos.size>0?700:400,minWidth:"200px",height:"40px",boxSizing:"border-box"}}>
-        {label}<span style={{marginLeft:"auto",fontSize:"10px"}}>▼</span>
+        {label}<span style={{fontSize:"10px"}}>▼</span>
       </div>
       {open&&(
         <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:100,background:"var(--fx-card)",border:"1.5px solid var(--fx-border)",borderRadius:"12px",boxShadow:"0 8px 24px rgba(0,0,0,0.12)",minWidth:"260px",maxHeight:"340px",overflowY:"auto",padding:"8px 0"}}>
