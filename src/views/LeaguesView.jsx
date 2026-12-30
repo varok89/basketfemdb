@@ -377,6 +377,7 @@ function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,
                 {selected.pais2&&<span style={{background:"var(--fx-hover)",color:"var(--fx-label)",fontSize:"12px",fontWeight:600,padding:"3px 10px",borderRadius:"20px",display:"inline-flex",alignItems:"center"}}><FlagImg country={selected.pais2}/>{selected.pais2}</span>}
                 {selected.pais3&&<span style={{background:"var(--fx-hover)",color:"var(--fx-label)",fontSize:"12px",fontWeight:600,padding:"3px 10px",borderRadius:"20px",display:"inline-flex",alignItems:"center"}}><FlagImg country={selected.pais3}/>{selected.pais3}</span>}
                 {selected.tipo&&<span style={{background:bg,color,fontSize:"12px",fontWeight:700,padding:"3px 10px",borderRadius:"20px"}}>{TIPO_LABELS[selected.tipo]||selected.tipo}</span>}
+                {selected.modalidad&&<span style={{background:"var(--fx-lila-bg)",color:"var(--fx-lila-text)",border:"1px solid var(--fx-lila-border)",fontSize:"12px",fontWeight:700,padding:"3px 10px",borderRadius:"20px"}}>{selected.modalidad}</span>}
                 {selected.nivel&&<span style={{background:"var(--fx-hover)",color:"var(--fx-muted)",fontSize:"12px",fontWeight:600,padding:"3px 10px",borderRadius:"20px"}}>División {selected.nivel}</span>}
               </div>
             </div>
