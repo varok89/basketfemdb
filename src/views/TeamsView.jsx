@@ -682,6 +682,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
   const latestSeason = allSeasons[0]||null;
   const allLeagues   = [...new Set(ligas.map(l=>l.nombre).filter(Boolean))].sort();
   const [filterPais,setFilterPais] = useState("");
+  const [filterModalidad,setFilterModalidad] = useState("");
   const allPaisesEq  = useMemo(()=>[...new Set(equipos.map(e=>e.pais).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")),[equipos]);
 
   const filtered = useMemo(()=>teamIndex.filter(({eq,years,players:pl})=>{
@@ -690,8 +691,9 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
     const matchSeason=!filterSeason||years.has(filterSeason);
     const matchTipo=!filterTipo||eq.tipo===filterTipo;
     const matchPais=!filterPais||eq.pais===filterPais;
-    return matchSearch&&matchLeague&&matchSeason&&matchTipo&&matchPais;
-  }),[teamIndex,search,filterLeague,filterSeason,filterTipo,filterPais,ligaMap]);
+    const matchModalidad=!filterModalidad||(filterModalidad==="3x3"?eq.modalidad==="3x3":!eq.modalidad);
+    return matchSearch&&matchLeague&&matchSeason&&matchTipo&&matchPais&&matchModalidad;
+  }),[teamIndex,search,filterLeague,filterSeason,filterTipo,filterPais,filterModalidad,ligaMap]);
 
   // IntersectionObserver para scroll infinito, mismo patrón que PlayersView.
   // Sin esto, los ~1000+ equipos se montaban todos de golpe al entrar en la pestaña,
@@ -711,7 +713,7 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
   // Resetear a 60 al cambiar cualquier filtro: sin esto, si el usuario había hecho
   // scroll hasta visibleCount=600 y luego amplía/cambia el filtro, seguiría viendo
   // solo 600 resultados del nuevo conjunto en vez de empezar limpio desde el principio.
-  useEffect(()=>{setVisibleCount(60);},[search,filterLeague,filterSeason,filterTipo,filterPais]);
+  useEffect(()=>{setVisibleCount(60);},[search,filterLeague,filterSeason,filterTipo,filterPais,filterModalidad]);
 
   const selected    = selId?teamIndex.find(t=>t.eq.id_equipo===selId):null;
   const years       = selected?[...selected.years].sort((a,b)=>b.localeCompare(a)):[];
@@ -1140,6 +1142,11 @@ function TeamsView({equipos,players,ligas,palmares,coaches,tempCoach,onGoToPlaye
           {allSeasons.map(s=><option key={s} value={s}>{s}{s===latestSeason?" (actual)":""}</option>)}
         </select>
         <PaisDropdown allPaises={allPaisesEq} filterPais={filterPais} setFilterPais={setFilterPais} placeholder="País"/>
+        <select value={filterModalidad} onChange={e=>setFilterModalidad(e.target.value)} style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterModalidad?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterModalidad?700:400,maxWidth:"100%"}}>
+          <option value="">Modalidad</option>
+          <option value="5x5">5x5</option>
+          <option value="3x3">3x3</option>
+        </select>
       </div>
       {isAdmin&&teamModal==="addTeam"&&<Modal title="Nuevo equipo" onClose={()=>setTeamModal(null)}><TeamForm onSave={saveTeam} onCancel={()=>setTeamModal(null)} saving={saving}/></Modal>}
       </div>

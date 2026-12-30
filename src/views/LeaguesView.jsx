@@ -255,6 +255,7 @@ function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,
   const [search,setSearch]   = useState("");
   const [filterTipoLiga,setFilterTipoLiga] = useState("");
   const [filterPais,setFilterPais] = useState("");
+  const [filterModalidad,setFilterModalidad] = useState("");
   const allPaisesLiga = useMemo(()=>[...new Set(ligas.map(l=>l.pais).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")),[ligas]);
   const [ligaModal,setLigaModal] = useState(null);
   const [saving,setSaving]   = useState(false);
@@ -340,7 +341,7 @@ function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,
     return s;
   },[selected,effectiveYear,players]);
 
-  const filtered = ligas.filter(l=>!l.solo_partidos&&(!search||l.nombre?.toLowerCase().includes(search.toLowerCase()))&&(!filterTipoLiga||l.tipo===filterTipoLiga)&&(!filterPais||l.pais===filterPais));
+  const filtered = ligas.filter(l=>!l.solo_partidos&&(!search||l.nombre?.toLowerCase().includes(search.toLowerCase()))&&(!filterTipoLiga||l.tipo===filterTipoLiga)&&(!filterPais||l.pais===filterPais)&&(!filterModalidad||(filterModalidad==="3x3"?l.modalidad==="3x3":!l.modalidad)));
   const ligasByTipo = useMemo(()=>{
     const g={liga:[],copacont:[],copadom:[],internacional:[],other:[]};
     filtered.forEach(l=>{if(g[l.tipo])g[l.tipo].push(l);else if(l.pais&&l.pais.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')!=="espana")g.internacional.push(l);else g.other.push(l);});
@@ -454,6 +455,11 @@ function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,
           <option value="internacional">Internacional</option>
         </select>
         <PaisDropdown allPaises={allPaisesLiga} filterPais={filterPais} setFilterPais={setFilterPais} placeholder="País"/>
+        <select value={filterModalidad} onChange={e=>setFilterModalidad(e.target.value)} style={{flex:"0 0 auto",border:"1.5px solid var(--fx-border)",borderRadius:"10px",padding:"9px 12px",fontSize:"13px",color:filterModalidad?"#9333ea":"#475569",background:"var(--fx-card)",outline:"none",height:"40px",fontWeight:filterModalidad?700:400,maxWidth:"100%"}}>
+          <option value="">Modalidad</option>
+          <option value="5x5">5x5</option>
+          <option value="3x3">3x3</option>
+        </select>
         {isAdmin&&<button onClick={()=>setLigaModal("add")} style={{background:"#9333ea",color:"#fff",border:"none",borderRadius:"10px",padding:"10px 16px",fontWeight:700,fontSize:"13px",cursor:"pointer",whiteSpace:"nowrap"}}>+ Liga</button>}
       </div>
       {GRUPOS.map(([tipo,label])=>{
