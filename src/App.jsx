@@ -388,15 +388,6 @@ function HomeView({players,equipos,ligas,palmares,coaches,tempCoach,onGoToPlayer
   const hayFavs=favJugs.length+favEqs.length+favLgs.length>0;
   return(
     <div className="bfdb-container" style={{maxWidth:"880px",margin:"0 auto",padding:"20px"}}>
-      <a href="/top10/index.html"
-        style={{display:"flex",alignItems:"center",gap:"12px",background:"linear-gradient(135deg,#ffedd5,#fed7aa)",color:"#9a3412",border:"1.5px solid #fdba74",borderRadius:"14px",padding:"14px 16px",marginBottom:"16px",textDecoration:"none",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
-        <Trophy size={28} strokeWidth={2.2}/>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{fontWeight:800,fontSize:"15px",lineHeight:1.2}}>Mi top 10 de LF Endesa 2026</div>
-          <div style={{fontSize:"12px",opacity:0.85,marginTop:"2px"}}>Elige y comparte tus 10 jugadoras del año</div>
-        </div>
-        <ArrowRight size={20} style={{opacity:0.6}}/>
-      </a>
       {hayFavs&&(
         <div style={{background:"var(--fx-card)",borderRadius:"14px",padding:"14px 16px",marginBottom:"16px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"10px"}}>
@@ -617,15 +608,6 @@ function FavoritosView({players,equipos,ligas,partidos,favoritos,user,onGoToPlay
 
   return(
     <div className="bfdb-container" style={{maxWidth:"880px",margin:"0 auto",padding:"20px"}}>
-      <a href="/top10/index.html"
-        style={{display:"flex",alignItems:"center",gap:"12px",background:"linear-gradient(135deg,#ffedd5,#fed7aa)",color:"#9a3412",border:"1.5px solid #fdba74",borderRadius:"14px",padding:"14px 16px",marginBottom:"16px",textDecoration:"none",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
-        <Trophy size={28} strokeWidth={2.2}/>
-        <div style={{flex:1,minWidth:0}}>
-          <div style={{fontWeight:800,fontSize:"15px",lineHeight:1.2}}>Mi top 10 de LF Endesa 2026</div>
-          <div style={{fontSize:"12px",opacity:0.85,marginTop:"2px"}}>Elige y comparte tus 10 jugadoras del año</div>
-        </div>
-        <ArrowRight size={20} style={{opacity:0.6}}/>
-      </a>
       {/* Filtros */}
       <div style={{display:"flex",gap:"8px",marginBottom:"20px",flexWrap:"wrap"}}>
         {[["todo",Star,t("favs.filter.all")],["jugadora",User,t("favs.jugadoras")],["equipo",Shield,t("favs.equipos")],["liga",Trophy,t("favs.ligas")]].map(([k,IconComp,label])=>(
