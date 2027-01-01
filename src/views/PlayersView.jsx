@@ -444,6 +444,13 @@ function StatsJugadora({idJugadora,equipos,ligas,equiposNombres,onOpenPartido}){
   );
 }
 
+const TOP10_LFE_2026_PUESTOS={J005:1,J042:2,J040:3,J033:4,J085:5,J028:6,J077:7,J014:8,J061:9,J001:10};
+function InsigniaTop10({puesto}){
+  if(!puesto)return null;
+  const ganadora=puesto===1;
+  return (<span title={ganadora?"Ganadora del Top 10 LF Endesa 2026":`Top 10 LF Endesa 2026 • Nº ${puesto}`} style={{background:ganadora?"linear-gradient(135deg,#fde68a,#f59e0b)":"linear-gradient(135deg,#fef3c7,#fcd34d)",border:ganadora?"1.5px solid #b45309":"1.5px solid #f59e0b",color:ganadora?"#78350f":"#92400e",fontSize:"11px",fontWeight:800,padding:"3px 10px",borderRadius:"20px",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center",gap:"4px"}}>{ganadora?"👑 Top 10 LF Endesa 2026 • Nº 1":`🏅 Top 10 LFE 2026 • Nº ${puesto}`}</span>);
+}
+
 function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,onGoToTeam,onGoToCoach,openPlayerId,onClearPlayer,isAdmin,onGoToTab,navHistory,onGoBack,equiposNombres,setPlayers,setTempCoach,onGoToPartido,regExtra,isFavFn,onToggleFav}){
   const t = useT();
   const _q=(()=>{try{return new URLSearchParams(window.location.search);}catch{return new URLSearchParams();}})();
@@ -827,6 +834,7 @@ function PlayersView({players,equipos,ligas,palmares,coaches,tempCoach,onReload,
               {selected.posicion2&&<span style={posStyle(selected.posicion2)}>{selected.posicion2}</span>}
               {STATUS_BADGE_LG[playerStatus(selected.nacionalidad,selected.nacionalidad2)]}
               {(selected.nacionalidad||selected.nacionalidad2)&&<span style={{background:"var(--fx-hover)",color:"var(--fx-label)",fontSize:"12px",padding:"3px 8px",borderRadius:"20px",display:"inline-flex",alignItems:"center",gap:"4px"}}>{selected.nacionalidad&&<FlagImg country={selected.nacionalidad}/>}{selected.nacionalidad2&&<FlagImg country={selected.nacionalidad2}/>}</span>}
+              <InsigniaTop10 puesto={TOP10_LFE_2026_PUESTOS[selected.id_jugadora]}/>
             </div>
             {(()=>{
               const coachRecord=(coaches||[]).find(c=>String(c.id_jugadora)===String(selected.id_jugadora));
