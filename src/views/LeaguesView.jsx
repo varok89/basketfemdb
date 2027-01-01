@@ -11,6 +11,47 @@ import {
   PaisDropdown, resolveTeamData,
 } from "../lib/ui";
 
+const TOP10_LFE_2026=[
+  {p:1,id:"J005",eq:"Spar Girona y Meins Avenida",pts:1060,n1:36},
+  {p:2,id:"J042",eq:"Azul Marino Mallorca Palma y Spar Girona",pts:1014,n1:23},
+  {p:3,id:"J040",eq:"Spar Girona",pts:718,n1:14},
+  {p:4,id:"J033",eq:"Casademont Zaragoza",pts:672,n1:43},
+  {p:5,id:"J085",eq:"Azul Marino Mallorca Palma y Impulso 360 CAB Estepona",pts:399,n1:2},
+  {p:6,id:"J028",eq:"Casademont Zaragoza",pts:360,n1:5},
+  {p:7,id:"J077",eq:"Innova-TSN Leganés",pts:359,n1:2},
+  {p:8,id:"J014",eq:"Valencia B.C.",pts:312,n1:6},
+  {p:9,id:"J061",eq:"Valencia B.C. y Durán Maquinaria Ensino",pts:295,n1:4},
+  {p:10,id:"J001",eq:"Meins Avenida",pts:286,n1:6},
+];
+function Top10LFE2026({players,onGoToPlayer}){
+  const [open,setOpen]=useState(false);
+  const byId=useMemo(()=>Object.fromEntries((players||[]).map(p=>[p.id_jugadora,p])),[players]);
+  return (<div style={{background:"var(--fx-card)",borderRadius:"20px",padding:"20px",boxShadow:"0 1px 6px rgba(0,0,0,0.07)",marginBottom:"14px"}}>
+    <button onClick={()=>setOpen(o=>!o)} style={{width:"100%",background:"linear-gradient(135deg,#fef3c7,#fde68a)",color:"#92400e",border:"1.5px solid #fcd34d",borderRadius:"12px",padding:"12px 16px",fontSize:"14px",fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+      <span>🏆 Top 10 LF Endesa 2026 — resultado definitivo</span><span>{open?"▲":"▼"}</span>
+    </button>
+    {open&&<div style={{marginTop:"12px"}}>
+      <div style={{fontSize:"12px",color:"var(--fx-muted2)",marginBottom:"10px"}}>Votación cerrada el 1 de enero de 2027. 187 tops enviados. Nº 1 suma 10 puntos, nº 10 suma 1.</div>
+      <div style={{display:"flex",flexDirection:"column",gap:"6px"}}>
+        {TOP10_LFE_2026.map(r=>{const j=byId[r.id];return (
+          <button key={r.id} onClick={()=>onGoToPlayer&&onGoToPlayer(r.id)} style={{display:"grid",gridTemplateColumns:"32px 40px 1fr auto",alignItems:"center",gap:"12px",background:r.p===1?"linear-gradient(90deg,#fef3c7,transparent)":"var(--fx-hover)",border:r.p===1?"1.5px solid #fbbf24":"1px solid var(--fx-border)",borderRadius:"10px",padding:"8px 12px",cursor:"pointer",textAlign:"left",color:"var(--fx-text)",fontFamily:"inherit"}}>
+            <div style={{fontSize:"18px",fontWeight:900,color:r.p===1?"#b45309":"var(--fx-muted)"}}>{r.p}</div>
+            {j?.foto?<img loading="lazy" decoding="async" src={j.foto} alt="" style={{width:40,height:40,borderRadius:"50%",objectFit:"cover"}}/>:<div style={{width:40,height:40,borderRadius:"50%",background:"var(--fx-border)"}}/>}
+            <div style={{minWidth:0}}>
+              <div style={{fontSize:"14px",fontWeight:700,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{j?.nombre||r.id}</div>
+              <div style={{fontSize:"11px",color:"var(--fx-muted2)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.eq}</div>
+            </div>
+            <div style={{textAlign:"right",flexShrink:0}}>
+              <div style={{fontSize:"15px",fontWeight:800}}>{r.pts.toLocaleString("es-ES")}</div>
+              <div style={{fontSize:"10px",color:"var(--fx-muted2)"}}>pts · {r.n1}× nº1</div>
+            </div>
+          </button>
+        );})}
+      </div>
+    </div>}
+  </div>);
+}
+
 function LeagueForm({initial,onSave,onCancel,saving}){
   const [f,setF]=useState({nombre:'',pais:'',pais2:'',pais3:'',nivel:'',tipo:'liga',logo:'',...initial});
   const set=k=>e=>setF(p=>({...p,[k]:e.target.value}));
@@ -392,6 +433,7 @@ function LeaguesView({ligas,players,equipos,palmares,coaches,tempCoach,partidos,
             ))}
           </div>
         </div>
+        {selected.id_liga==="L001"&&<Top10LFE2026 players={players} onGoToPlayer={onGoToPlayer}/>}
         {effectiveYear&&<RecordsLiga idLiga={selected.id_liga} temporada={effectiveYear} players={players} equipos={equipos} onGoToPlayer={onGoToPlayer} onGoToTeam={onGoToTeam}/>}
         <div style={{background:"var(--fx-card)",borderRadius:"20px",padding:"24px",boxShadow:"0 1px 6px rgba(0,0,0,0.07)"}}>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"16px",flexWrap:"wrap",gap:"10px"}}>
