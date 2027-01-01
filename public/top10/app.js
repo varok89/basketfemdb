@@ -14,7 +14,7 @@ function boton(c,l,svg,f){const b=el('button',c);b.setAttribute('aria-label',l);
 function pinta(){
  const n=top10.filter(Boolean).length;mem.set('top10',top10);
  $('cuenta').textContent=n===10?'Top completo':`${n} de 10 elegidas`;
- $('bajar').disabled=n<10||enviando;$('bajar').textContent=n<10?`Te faltan ${10-n}`:C.url?'Votar y descargar':'Descargar imagen';
+ $('bajar').disabled=n<10||enviando;$('bajar').textContent=n<10?`Te faltan ${10-n}`:(C.url&&!C.cerrada)?'Votar y descargar':'Descargar imagen';
  $('lista').replaceChildren(...top10.map((id,i)=>{const j=J[id],li=el('li',j?'':'vacio');li.dataset.i=i;
   const q=el('button','quien');q.onclick=()=>abre(i);q.append(el('b','',j?j.n:'Elegir jugadora'));if(j)q.append(el('small','',eqs(j)));
   li.append(el('span','num',i+1));if(j)li.append(foto(j));li.append(q);
@@ -82,9 +82,9 @@ function baja(b){const a=el('a');a.href=URL.createObjectURL(b);a.download='mi-to
 
 // --- votación ---
 async function rpc(f,d={}){const r=await fetch(`${C.url}/rest/v1/rpc/${f}`,{method:'POST',headers:{apikey:C.clave,Authorization:`Bearer ${C.clave}`,'Content-Type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw Error(r.status);return r.status===204?null:r.json()}
-async function vota(){if(!C.url)return null;let d=mem.get('disp');if(!d){d=crypto.randomUUID();mem.set('disp',d)}try{await rpc('top10_votar',{p_dispositivo:d,p_ids:top10});return true}catch{return false}}
+async function vota(){if(!C.url||C.cerrada)return null;let d=mem.get('disp');if(!d){d=crypto.randomUUID();mem.set('disp',d)}try{await rpc('top10_votar',{p_dispositivo:d,p_ids:top10});return true}catch{return false}}
 async function ranking(){const i=$('rinfo'),o=$('rlista');o.replaceChildren();if(!C.url){i.textContent='La votación todavía no está abierta. Ya puedes preparar tu top y descargarlo.';return}
- i.textContent='Cargando los votos…';try{const r=await rpc('top10_ranking'),n=r[0]?.total||0;i.textContent=n?`${n.toLocaleString('es-ES')} ${n===1?'top enviado':'tops enviados'}. El número 1 suma 10 puntos y el número 10 suma 1.`:'Aún no hay votos. El primero puede ser el tuyo.';
+ i.textContent='Cargando los votos…';try{const r=await rpc('top10_ranking'),n=r[0]?.total||0;i.textContent=C.cerrada?`Votación cerrada el ${new Date(C.cerradaEn+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}. Resultado definitivo con ${n.toLocaleString('es-ES')} ${n===1?'top enviado':'tops enviados'}.`:(n?`${n.toLocaleString('es-ES')} ${n===1?'top enviado':'tops enviados'}. El número 1 suma 10 puntos y el número 10 suma 1.`:'Aún no hay votos. El primero puede ser el tuyo.');
   o.replaceChildren(...r.filter(x=>J[x.id]).map((x,k)=>{const j=J[x.id],li=el('li'),t=el('div'),v=el('div','val');t.append(el('b','',j.n),el('small','',eqs(j)));v.append(el('strong','',x.puntos.toLocaleString('es-ES')),el('small','',`${x.primeros} ${x.primeros===1?'vez':'veces'} nº 1`));li.append(el('span','num',k+1),foto(j),t,v);return li}))}
  catch{i.textContent='No se ha podido cargar el ranking. Prueba otra vez en un momento.'}}
 
